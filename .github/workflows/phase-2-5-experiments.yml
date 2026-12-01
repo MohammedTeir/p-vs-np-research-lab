@@ -1,6 +1,13 @@
 name: Phase 2.5 SAT Experiments
 
 on:
+  push:
+    branches: [phase-2-dpll-solver]
+    paths:
+      - '.github/workflows/phase-2-5-experiments.yml'
+      - 'python/pnp_lab/experimental.py'
+      - 'python/pnp_lab/cli.py'
+      - 'tests/test_experimental.py'
   workflow_dispatch:
     inputs:
       sizes:
@@ -50,12 +57,12 @@ jobs:
         run: |
           mkdir -p experiment-results
           pnp-lab experiment \
-            --vars "${{ inputs.sizes }}" \
-            --ratios "${{ inputs.ratios }}" \
-            --seeds-per-group "${{ inputs.seeds_per_group }}" \
-            --base-seed "${{ inputs.base_seed }}" \
+            --vars "${{ inputs.sizes || '20,40' }}" \
+            --ratios "${{ inputs.ratios || '3.0,4.26' }}" \
+            --seeds-per-group "${{ inputs.seeds_per_group || '2' }}" \
+            --base-seed "${{ inputs.base_seed || '20261201' }}" \
             --families "${{ matrix.family }}" \
-            --max-decisions "${{ inputs.max_decisions }}" \
+            --max-decisions "${{ inputs.max_decisions || '2000' }}" \
             --out "experiment-results/phase-2-5-${{ matrix.family }}-raw.csv" \
             --summary-out "experiment-results/phase-2-5-${{ matrix.family }}-summary.csv"
       - uses: actions/upload-artifact@v4
