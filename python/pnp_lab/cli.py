@@ -4,6 +4,8 @@ from .generator import random_k_sat, planted_k_sat
 from .verifier import verify_assignment, parse_signed_assignment
 from .solver import solve
 from .benchmark import parse_sizes, run_benchmarks, write_csv
+from .experimental import EXPERIMENT_FIELDS, SUMMARY_FIELDS, parse_ratios, run_experiment_matrix, summarize_experiments, write_experiment_csv
+
 
 def main():
     parser = argparse.ArgumentParser(prog="pnp-lab")
@@ -32,6 +34,16 @@ def main():
     bench.add_argument("--repeats", type=int, default=1)
     bench.add_argument("--max-decisions", type=int, default=100000)
     bench.add_argument("--out", required=True)
+    exp = sub.add_parser("experiment")
+    exp.add_argument("--vars", required=True)
+    exp.add_argument("--ratios", required=True)
+    exp.add_argument("--seeds-per-group", type=int, default=10)
+    exp.add_argument("--base-seed", type=int, default=42)
+    exp.add_argument("--k", type=int, default=3)
+    exp.add_argument("--families", default="planted,random")
+    exp.add_argument("--max-decisions", type=int, default=2000)
+    exp.add_argument("--out", required=True)
+    exp.add_argument("--summary-out", required=True)
     args = parser.parse_args()
 
     if args.command == "generate":
@@ -42,8 +54,7 @@ def main():
         write_dimacs(clauses, args.vars, args.out)
         print(f"Generated {len(clauses)} clauses: {args.out}")
         if args.planted:
-            print("Planted witness:", ",".join(
-                str(i + 1 if v else -(i + 1)) for i, v in enumerate(witness)))
+            print("Planted witness:", ",".join(str(i + 1 if v else -(i + 1)) for i, v in enumerate(witness)))
     elif args.command == "inspect":
         n, clauses = read_dimacs(args.file)
         print(f"Variables: {n}")
@@ -53,24 +64,24 @@ def main():
     elif args.command == "verify":
         n, clauses = read_dimacs(args.file)
         assignment = parse_signed_assignment(args.assignment, n)
-        print("SAT: assignment satisfies formula" if verify_assignment(clauses, assignment)
-              else "NOT SAT: assignment does not satisfy formula")
+        print("SAT: assignment satisfies formula" if verify_assignment(clauses, assignment) else "NOT SAT: assignment does not satisfy formula")
     elif args.command == "benchmark":
-        rows = run_benchmarks(
-            parse_sizes(args.vars), ratio=args.ratio, k=args.k, seed=args.seed,
-            family=args.family, repeats=args.repeats,
-            max_decisions=args.max_decisions,
-        )
+        rows = run_benchmarks(parse_sizes(args.vars), ratio=args.ratio, k=args.k, seed=args.seed, family=args.family, repeats=args.repeats, max_decisions=args.max_decisions)
         write_csv(rows, args.out)
         print(f"Benchmark rows: {len(rows)}")
         for row in rows:
-            print(
-                f"{row['family']} n={row['variables']} m={row['clauses']} "
-                f"repeat={row['repeat']} status={row['status']} "
-                f"time_ms={row['runtime_ms']} decisions={row['decisions']} "
-                f"propagations={row['propagations']}"
-            )
+            print(f"{row['family']} n={row['variables']} m={row['clauses']} repeat={row['repeat']} status={row['status']} time_ms={row['runtime_ms']} decisions={row['decisions']} propagations={row['propagations']}")
         print(f"CSV: {args.out}")
+    elif args.command == "experiment":
+        families = tuple(x.strip() for x in args.families.split(",") if x.strip())
+        rows = run_experiment_matrix(parse_sizes(args.vars), parse_ratios(args.ratios), seeds_per_group=args.seeds_per_group, base_seed=args.base_seed, k=args.k, families=families, max_decisions=args.max_decisions)
+        summaries = summarize_experiments(rows)
+        write_experiment_csv(rows, args.out, EXPERIMENT_FIELDS)
+        write_experiment_csv(summaries, args.summary_out, SUMMARY_FIELDS)
+        print(f"Independent instances: {len(rows)}")
+        print(f"Summary groups: {len(summaries)}")
+        print(f"Raw CSV: {args.out}")
+        print(f"Summary CSV: {args.summary_out}")
     elif args.command == "solve":
         n, clauses = read_dimacs(args.file)
         result = solve(clauses, n, max_decisions=args.max_decisions)
@@ -78,9 +89,9 @@ def main():
         print(f"Decisions: {result.decisions}")
         print(f"Propagations: {result.propagations}")
         if result.assignment is not None:
-            signed = [str(i if value else -i)
-                      for i, value in enumerate(result.assignment, start=1)]
+            signed = [str(i if value else -i) for i, value in enumerate(result.assignment, start=1)]
             print("Assignment:", " ".join(signed))
+
 
 if __name__ == "__main__":
     main()
