@@ -1,0 +1,24 @@
+def verify_assignment(clauses, assignment):
+    """Check a complete Boolean assignment against a CNF formula."""
+    for clause in clauses:
+        if not any(
+            1 <= abs(lit) <= len(assignment) and
+            (assignment[abs(lit)-1] if lit > 0 else not assignment[abs(lit)-1])
+            for lit in clause
+        ):
+            return False
+    return True
+
+def parse_signed_assignment(text: str, n_vars: int):
+    values = [None] * n_vars
+    for token in text.replace(",", " ").split():
+        lit = int(token)
+        if lit == 0 or abs(lit) > n_vars:
+            raise ValueError(f"invalid assignment literal: {lit}")
+        idx, value = abs(lit) - 1, lit > 0
+        if values[idx] is not None and values[idx] != value:
+            raise ValueError(f"conflicting values for variable {idx + 1}")
+        values[idx] = value
+    if any(v is None for v in values):
+        raise ValueError("assignment must specify every variable")
+    return tuple(values)
