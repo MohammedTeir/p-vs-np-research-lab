@@ -34,6 +34,14 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Run reproducible solver benchmark
         run: ./build/pnp_benchmark phase-3-benchmark.csv
+      - name: Run allocation-traffic benchmark
+        run: ./build/pnp_allocation_benchmark phase-3-allocation.csv
+      - name: Upload allocation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-3-allocation-${{ runner.os }}
+          path: phase-3-allocation.csv
+          if-no-files-found: error
       - name: Upload benchmark results
         uses: actions/upload-artifact@v4
         with:
