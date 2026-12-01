@@ -18,7 +18,12 @@ jobs:
       - run: pytest -q
 
   cpp-build-and-test:
-    runs-on: ubuntu-latest
+    name: C++ build, tests, and benchmark (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Configure
@@ -32,7 +37,7 @@ jobs:
       - name: Upload benchmark results
         uses: actions/upload-artifact@v4
         with:
-          name: phase-3-benchmark
+          name: phase-3-benchmark-${{ runner.os }}
           path: phase-3-benchmark.csv
           if-no-files-found: error
       - name: Run isolated peak-memory benchmark
