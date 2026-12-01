@@ -44,6 +44,8 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
     add_executable(cpp_solver_tests tests/cpp_solver_tests.cpp)
     target_link_libraries(cpp_solver_tests PRIVATE pnp_solver)
     add_test(NAME cpp_solver_tests COMMAND cpp_solver_tests)
@@ -65,4 +67,12 @@ if(BUILD_TESTING)
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/dimacs_cli_test.cmake
         )
     endforeach()
+
+    add_test(
+        NAME python_cpp_solver_parity
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/cross_language_solver_test.py
+            --solver $<TARGET_FILE:pnp_cpp>
+            --python-root ${CMAKE_CURRENT_SOURCE_DIR}/python
+    )
 endif()
