@@ -71,7 +71,7 @@ if(BUILD_TESTING)
     add_test(
         NAME python_cpp_solver_parity
         COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/tests/cross_language_solver_test.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/cross_language_solver_check.py
             --solver $<TARGET_FILE:pnp_cpp>
             --python-root ${CMAKE_CURRENT_SOURCE_DIR}/python
     )
