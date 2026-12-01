@@ -1,7 +1,6 @@
 #include "pnp/generator.hpp"
 #include "pnp/solver.hpp"
 
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -25,13 +24,6 @@ const char* status_name(pnp::SolveStatus status) {
         case pnp::SolveStatus::unknown: return "UNKNOWN";
     }
     return "INVALID";
-}
-
-double median(std::vector<double> values) {
-    std::sort(values.begin(), values.end());
-    const auto middle = values.size() / 2U;
-    if (values.size() % 2U != 0U) return values[middle];
-    return (values[middle - 1U] + values[middle]) / 2.0;
 }
 
 struct Sample {
