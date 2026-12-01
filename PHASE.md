@@ -35,7 +35,7 @@ Pure-literal elimination remains optional and is performed at propagation fixed 
 
 ### Added correctness coverage
 - Exhaustive 256-formula corpus over two variables against a brute-force oracle.
-- 500 seeded random 3-SAT instances over five variables against a brute-force oracle.
+- 500 seeded random 3-SAT instances over five variables against a brute-force oracle (deterministic shuffled variable order).
 - 3,000-variable implication chain to exercise iterative propagation without recursion.
 - Empty CNF, empty clause, decision-budget, literal validation, and independent model verification.
 
