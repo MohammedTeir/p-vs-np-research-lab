@@ -1,0 +1,74 @@
+import itertools
+import pytest
+
+from pnp_lab.solver import solve
+from pnp_lab.verifier import verify_assignment
+
+
+def brute_force(clauses, n_vars):
+    for values in itertools.product((False, True), repeat=n_vars):
+        if verify_assignment(clauses, values):
+            return values
+    return None
+
+
+@pytest.mark.parametrize(
+    "clauses,n_vars,expected",
+    [
+        ([], 0, "SAT"),
+        ([], 3, "SAT"),
+        ([()], 0, "UNSAT"),
+        ([(1,), (-1,)], 1, "UNSAT"),
+        ([(1, 2), (-1, 2), (1, -2)], 2, "SAT"),
+        ([(1, 2), (-1, 2), (1, -2), (-1, -2)], 2, "UNSAT"),
+        ([(1,), (2, 3)], 3, "SAT"),
+    ],
+)
+def test_known_formulas(clauses, n_vars, expected):
+    result = solve(clauses, n_vars)
+    assert result.status == expected
+    if expected == "SAT":
+        assert result.assignment is not None
+        assert verify_assignment(clauses, result.assignment)
+    else:
+        assert result.assignment is None
+
+
+def test_exhaustive_two_variable_formulas_match_brute_force():
+    candidate_clauses = [
+        (1,), (-1,), (2,), (-2,),
+        (1, 2), (1, -2), (-1, 2), (-1, -2),
+    ]
+    for mask in range(1 << len(candidate_clauses)):
+        formula = [clause for bit, clause in enumerate(candidate_clauses)
+                   if mask & (1 << bit)]
+        expected = brute_force(formula, 2)
+        result = solve(formula, 2)
+        assert result.status == ("SAT" if expected is not None else "UNSAT")
+        if result.status == "SAT":
+            assert verify_assignment(formula, result.assignment)
+
+
+def test_decision_limit_returns_unknown_when_search_is_needed():
+    result = solve([(1, 2), (-1, 2), (1, -2), (-1, -2)], 2,
+                   max_decisions=0)
+    assert result.status == "UNKNOWN"
+    assert result.assignment is None
+
+
+def test_decision_limit_allows_propagation_solution():
+    clauses = [(1,), (1, 2)]
+    result = solve(clauses, 2, max_decisions=0)
+    assert result.status == "SAT"
+    assert verify_assignment(clauses, result.assignment)
+
+
+@pytest.mark.parametrize("clauses,n_vars", [([(0,)], 1), ([(2,)], 1), ([(-2,)], 1)])
+def test_rejects_invalid_literals(clauses, n_vars):
+    with pytest.raises(ValueError):
+        solve(clauses, n_vars)
+
+
+def test_rejects_invalid_decision_limit():
+    with pytest.raises(ValueError):
+        solve([], 0, max_decisions=-1)

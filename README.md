@@ -54,3 +54,16 @@ Python and C++ use different PRNGs, so equal seeds do not imply byte-identical i
 Do not develop directly on `main`. Do not merge a phase branch directly into `main`.
 
 See [docs/branching.md](docs/branching.md) and [docs/phases](docs/phases/) for the workflow and phase acceptance criteria.
+
+Solve a DIMACS CNF instance with the Python DPLL implementation:
+
+```bash
+pnp-lab solve results/sample.cnf
+pnp-lab solve results/sample.cnf --max-decisions 10000
+```
+
+The solver reports SAT, UNSAT, or UNKNOWN. A decision limit that prevents a conclusive search returns UNKNOWN, never a guessed UNSAT. SAT models are printed as signed DIMACS literals and can be checked with:
+
+```bash
+pnp-lab verify results/sample.cnf --assignment "1 -2 3"
+```
