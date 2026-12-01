@@ -1,0 +1,7 @@
+{
+  "generator": "random-k-sat",
+  "variables": 20,
+  "clauses": 80,
+  "k": 3,
+  "seed": 42
+}
