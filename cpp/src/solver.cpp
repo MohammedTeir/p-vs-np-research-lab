@@ -250,7 +250,7 @@ private:
         }
     }
 
-    int choose_variable(bool& preferred_value) const {
+    int choose_variable(bool& preferred_value) {
         std::fill(positive_counts_.begin(), positive_counts_.end(), 0U);
         std::fill(negative_counts_.begin(), negative_counts_.end(), 0U);
         for (const auto& clause : formula_) {
