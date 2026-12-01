@@ -1,5 +1,6 @@
 import itertools
 import random
+import sys
 import pytest
 
 from pnp_lab.solver import solve
@@ -64,6 +65,28 @@ def test_decision_limit_allows_propagation_solution():
     assert verify_assignment(clauses, result.assignment)
 
 
+def test_deep_search_does_not_depend_on_python_recursion_limit():
+    # Each independent 2-variable component requires one DPLL decision.
+    # With 600 components, recursive search exceeds a deliberately low limit.
+    clauses = []
+    component_count = 600
+    for index in range(component_count):
+        first = 2 * index + 1
+        second = first + 1
+        clauses.extend(((first, second), (-first, second), (first, -second)))
+
+    previous_limit = sys.getrecursionlimit()
+    try:
+        sys.setrecursionlimit(100)
+        result = solve(clauses, component_count * 2)
+    finally:
+        sys.setrecursionlimit(previous_limit)
+
+    assert result.status == "SAT"
+    assert result.decisions == component_count
+    assert verify_assignment(clauses, result.assignment)
+
+
 @pytest.mark.parametrize("clauses,n_vars", [([(0,)], 1), ([(2,)], 1), ([(-2,)], 1)])
 def test_rejects_invalid_literals(clauses, n_vars):
     with pytest.raises(ValueError):
@@ -73,7 +96,6 @@ def test_rejects_invalid_literals(clauses, n_vars):
 def test_rejects_invalid_decision_limit():
     with pytest.raises(ValueError):
         solve([], 0, max_decisions=-1)
-
 
 
 def test_seeded_random_formulas_match_brute_force():
