@@ -220,26 +220,6 @@ SolveResult solve_dpll_baseline(const Formula& formula, std::size_t n_vars,
     return result;
 }
 
-bool verify_assignment(const Formula& formula, std::size_t n_vars,
-                      const std::vector<std::int8_t>& assignment) {
-    validate_formula(formula, n_vars);
-    if (assignment.size() != n_vars + 1) return false;
-    for (std::size_t variable = 1; variable <= n_vars; ++variable) {
-        if (assignment[variable] != 0 && assignment[variable] != 1) return false;
-    }
-    for (const auto& clause : formula) {
-        bool satisfied = false;
-        for (const int literal : clause) {
-            const auto variable = static_cast<std::size_t>(
-                literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
-            if (literal > 0 ? assignment[variable] == 1 : assignment[variable] == 0) {
-                satisfied = true;
-                break;
-            }
-        }
-        if (!satisfied) return false;
-    }
-    return true;
-}
+
 
 } // namespace pnp
