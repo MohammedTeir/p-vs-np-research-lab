@@ -1,4 +1,5 @@
 #include "pnp/generator.hpp"
+#include <algorithm>
 #include <numeric>
 #include <random>
 #include <stdexcept>
