@@ -111,8 +111,8 @@ bool propagate(const Formula& formula, Assignment& assignment,
 }
 
 } // namespace
-} // namespace pnp
 
+namespace {
 bool formula_satisfied(const Formula& formula, const Assignment& assignment) {
     for (const auto& clause : formula) {
         bool satisfied = false;
@@ -241,3 +241,5 @@ bool verify_assignment(const Formula& formula, std::size_t n_vars,
     }
     return true;
 }
+
+} // namespace pnp
