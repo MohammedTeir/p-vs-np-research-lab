@@ -56,3 +56,12 @@ The benchmark now performs one discarded warm-up and five timed trials per solve
 Run 002 covered 54 instances (27 random and 27 planted; 40/60/80 variables; ratios 3.00/4.26/5.00; three seeds). Both implementations agreed on all 54 definitive outcomes: 36 SAT and 18 UNSAT, with no UNKNOWN results. All 36 SAT assignments passed independent verification. The median of per-instance median-speedup ratios was 2.64x; random-family median speedup was 2.92x and planted-family median speedup was 1.70x. Per-instance speedups ranged from 1.08x to 4.15x. See `docs/experiments/phase-3-benchmark-run-002.md`; the raw CSV is retained as the CI artifact for run [#46698076319](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46698076319).
 
 These are measurements from one hosted runner and generated instances up to 80 variables. Larger instances, memory profiling, and cross-machine repetitions remain outstanding; no universal performance claim is made.
+
+
+## Benchmark run 003 — larger formulas and solver-work counters
+
+Run 003 extends the repeated-trial suite to 100 and 120 variables. It includes 78 instances: 39 random and 39 planted 3-SAT. Sizes 40/60/80 use ratios 3.00/4.26/5.00; sizes 100/120 use ratios 3.00/4.26. Seeds are 101/202/303. Each solver receives a 1,500-decision budget; five trials are used through 80 variables and three trials for 100/120 variables, with one warm-up and alternating execution order. The CSV now includes decisions, propagations, conflicts, and backtracks.
+
+Status pairs matched for all instances: 58 SAT/SAT, 18 UNSAT/UNSAT, and 2 UNKNOWN/UNKNOWN. All SAT models passed independent verification. Median per-instance speedup was 2.52x overall (random 2.93x; planted 1.80x). The two UNKNOWN results occurred at 120 variables and ratio 4.26, where both solvers exhausted the decision budget. Across the 100/120-variable subset, median speedup was 2.04x.
+
+Report: `docs/experiments/phase-3-benchmark-run-003.md`. Raw CSV: CI artifact [run #46700004224](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46700004224). These measurements use one hosted runner; peak memory and cross-machine comparisons remain outstanding.
