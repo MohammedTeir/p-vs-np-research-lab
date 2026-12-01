@@ -65,3 +65,12 @@ Run 003 extends the repeated-trial suite to 100 and 120 variables. It includes 7
 Status pairs matched for all instances: 58 SAT/SAT, 18 UNSAT/UNSAT, and 2 UNKNOWN/UNKNOWN. All SAT models passed independent verification. Median per-instance speedup was 2.52x overall (random 2.93x; planted 1.80x). The two UNKNOWN results occurred at 120 variables and ratio 4.26, where both solvers exhausted the decision budget. Across the 100/120-variable subset, median speedup was 2.04x.
 
 Report: `docs/experiments/phase-3-benchmark-run-003.md`. Raw CSV: CI artifact [run #46700004224](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46700004224). These measurements use one hosted runner; peak memory and cross-machine comparisons remain outstanding.
+
+
+## Memory profile run 004 — isolated process RSS
+
+Added a Linux-only `pnp_memory_benchmark` harness. Each baseline/optimized measurement runs in a fresh exec'd child process; the parent collects peak RSS with `wait4`. Run 004 measured 78 instances with three fresh-process repetitions per solver and instance. Median process peak RSS was 3,788 KiB for baseline and 3,878 KiB for optimized; median paired difference was +56 KiB (optimized higher). Optimized RSS was higher in 51 cases, lower in 23, and equal in 4. These values include executable/runtime and formula-generation/storage overhead; they do not isolate solver allocations. The result does not demonstrate a memory reduction, and the small difference is not sufficient to claim a stable regression.
+
+Report: `docs/experiments/phase-3-memory-run-004.md`. Raw CSV: CI artifact [run #46700768263](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46700768263).
+
+An earlier in-process RSS attempt was discarded because the inherited parent/harness footprint dominated the measurement and produced identical baseline/optimized values. It is not used as evidence.
