@@ -1,6 +1,11 @@
 name: DPLL Benchmark
 
 on:
+  push:
+    branches: [phase-2-dpll-solver]
+    paths:
+      - '.github/workflows/dpll-benchmark.yml'
+      - 'python/pnp_lab/**'
   workflow_dispatch:
     inputs:
       sizes:
@@ -41,6 +46,7 @@ jobs:
   benchmark:
     name: "Benchmark ${{ matrix.family }} k-SAT"
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
