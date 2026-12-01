@@ -79,29 +79,37 @@ def _propagate(clauses, assignment, stats):
 
 
 def solve(clauses, n_vars: int, max_decisions: Optional[int] = None) -> SolveResult:
-    """Return SAT, UNSAT, or UNKNOWN. The budget counts decision nodes."""
+    """Return SAT, UNSAT, or UNKNOWN. The budget counts decision nodes.
+
+    Search uses an explicit DFS stack rather than Python recursion, so search
+    depth is not constrained by the interpreter's recursion limit.
+    """
     formula = _validate_formula(clauses, n_vars)
     if max_decisions is not None:
         if isinstance(max_decisions, bool) or not isinstance(max_decisions, int) or max_decisions < 0:
             raise ValueError("max_decisions must be a non-negative integer or None")
 
     stats = {"decisions": 0, "propagations": 0}
-    exhausted = {"value": False}
+    # Push False first so the LIFO stack preserves the historical True-first
+    # deterministic branch order.
+    pending = [{}]
 
-    def search(current):
-        current = _propagate(formula, current, stats)
+    while pending:
+        current = _propagate(formula, pending.pop(), stats)
         if current is None:
-            return None
+            continue
+
         unresolved = [
             clause for clause in formula
             if not any(abs(lit) in current and current[abs(lit)] == (lit > 0)
                        for lit in clause)
         ]
         if not unresolved:
-            return current
+            complete = tuple(current.get(var, False) for var in range(1, n_vars + 1))
+            return SolveResult("SAT", complete, stats["decisions"], stats["propagations"])
+
         if max_decisions is not None and stats["decisions"] >= max_decisions:
-            exhausted["value"] = True
-            return None
+            return SolveResult("UNKNOWN", None, stats["decisions"], stats["propagations"])
 
         frequencies = {}
         for clause in unresolved:
@@ -110,23 +118,15 @@ def solve(clauses, n_vars: int, max_decisions: Optional[int] = None) -> SolveRes
                 if var not in current:
                     frequencies[var] = frequencies.get(var, 0) + 1
         if not frequencies:
-            return None
+            continue
+
         variable = min(frequencies, key=lambda var: (-frequencies[var], var))
         stats["decisions"] += 1
-        for value in (True, False):
-            child = dict(current)
-            child[variable] = value
-            result = search(child)
-            if result is not None:
-                return result
-            if exhausted["value"]:
-                return None
-        return None
+        false_branch = dict(current)
+        false_branch[variable] = False
+        true_branch = dict(current)
+        true_branch[variable] = True
+        pending.append(false_branch)
+        pending.append(true_branch)
 
-    model = search({})
-    if model is not None:
-        complete = tuple(model.get(var, False) for var in range(1, n_vars + 1))
-        return SolveResult("SAT", complete, stats["decisions"], stats["propagations"])
-    if exhausted["value"]:
-        return SolveResult("UNKNOWN", None, stats["decisions"], stats["propagations"])
     return SolveResult("UNSAT", None, stats["decisions"], stats["propagations"])
