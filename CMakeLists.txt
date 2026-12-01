@@ -47,4 +47,22 @@ if(BUILD_TESTING)
     add_executable(cpp_solver_tests tests/cpp_solver_tests.cpp)
     target_link_libraries(cpp_solver_tests PRIVATE pnp_solver)
     add_test(NAME cpp_solver_tests COMMAND cpp_solver_tests)
+
+    foreach(case_name
+            multiline_clause
+            same_line_clauses
+            empty_clause
+            bad_header
+            clause_count_mismatch
+            out_of_range_literal
+            unterminated_clause)
+        add_test(
+            NAME dimacs_cli_${case_name}
+            COMMAND ${CMAKE_COMMAND}
+                -DPNP_CPP=$<TARGET_FILE:pnp_cpp>
+                -DCASE=${case_name}
+                -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/dimacs_cli_test.cmake
+        )
+    endforeach()
 endif()
