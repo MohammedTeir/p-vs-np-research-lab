@@ -35,6 +35,16 @@ jobs:
           name: phase-3-benchmark
           path: phase-3-benchmark.csv
           if-no-files-found: error
+      - name: Run isolated peak-memory benchmark
+        if: runner.os == 'Linux'
+        run: ./build/pnp_memory_benchmark phase-3-memory.csv
+      - name: Upload peak-memory results
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-3-memory
+          path: phase-3-memory.csv
+          if-no-files-found: error
       - name: Configure sanitizer build
         if: runner.os == 'Linux'
         run: cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
