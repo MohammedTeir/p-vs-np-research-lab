@@ -57,9 +57,9 @@ jobs:
         run: |
           mkdir -p experiment-results
           pnp-lab experiment \
-            --vars "${{ inputs.sizes || '20,40,60,80,100' }}" \
-            --ratios "${{ inputs.ratios || '3.0,4.0,4.26,5.0' }}" \
-            --seeds-per-group "${{ inputs.seeds_per_group || '10' }}" \
+            --vars "${{ inputs.sizes || '20,40' }}" \
+            --ratios "${{ inputs.ratios || '3.0,4.26' }}" \
+            --seeds-per-group "${{ inputs.seeds_per_group || '2' }}" \
             --base-seed "${{ inputs.base_seed || '20261201' }}" \
             --families "${{ matrix.family }}" \
             --max-decisions "${{ inputs.max_decisions || '2000' }}" \
