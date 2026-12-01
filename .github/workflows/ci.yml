@@ -27,6 +27,14 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Run reproducible solver benchmark
+        run: ./build/pnp_benchmark phase-3-benchmark.csv
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-3-benchmark
+          path: phase-3-benchmark.csv
+          if-no-files-found: error
       - name: Configure sanitizer build
         if: runner.os == 'Linux'
         run: cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
