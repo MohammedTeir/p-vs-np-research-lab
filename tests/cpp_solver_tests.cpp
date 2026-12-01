@@ -48,6 +48,48 @@ void test_edge_cases() {
             "contradictory four-clause formula must be UNSAT");
 }
 
+void test_clause_edge_cases_and_option_parity() {
+    // Repeated literals must not change satisfiability.
+    const pnp::Formula repeated_literal{{1, 1}, {-1, -1}};
+    auto repeated = pnp::solve_dpll(repeated_literal, 1);
+    require(repeated.status == pnp::SolveStatus::unsat,
+            "repeated literals must preserve clause semantics");
+
+    // A tautological clause is always satisfied, including with either assignment.
+    const pnp::Formula tautology{{1, -1}};
+    auto tautological = pnp::solve_dpll(tautology, 1);
+    require(tautological.status == pnp::SolveStatus::sat,
+            "tautological clause must be SAT");
+    require(pnp::verify_assignment(tautology, 1, tautological.assignment),
+            "tautology SAT model must verify");
+
+    // Contradictory unit clauses must be detected at the root.
+    const pnp::Formula contradictory_units{{1}, {-1}};
+    for (bool enable_pure_literals : {false, true}) {
+        pnp::SolverOptions options;
+        options.pure_literal_elimination = enable_pure_literals;
+        const auto result = pnp::solve_dpll(contradictory_units, 1, options);
+        require(result.status == pnp::SolveStatus::unsat,
+                "contradictory unit clauses must be UNSAT with either PLE setting");
+    }
+
+    // The PLE toggle must not change the definitive answer on a mixed formula.
+    const pnp::Formula mixed{{1, 2}, {-1, 2}, {1, -2}};
+    pnp::SolverOptions with_ple;
+    pnp::SolverOptions without_ple;
+    without_ple.pure_literal_elimination = false;
+    const auto enabled = pnp::solve_dpll(mixed, 2, with_ple);
+    const auto disabled = pnp::solve_dpll(mixed, 2, without_ple);
+    require(enabled.status == disabled.status,
+            "pure-literal elimination toggle must preserve solver status");
+    if (enabled.status == pnp::SolveStatus::sat) {
+        require(pnp::verify_assignment(mixed, 2, enabled.assignment),
+                "PLE-enabled model must verify");
+        require(pnp::verify_assignment(mixed, 2, disabled.assignment),
+                "PLE-disabled model must verify");
+    }
+}
+
 void test_exhaustive_two_variable_corpus() {
     const std::vector<pnp::Clause> candidates{
         {1}, {-1}, {2}, {-2}, {1, 2}, {1, -2}, {-1, 2}, {-1, -2}
@@ -125,6 +167,7 @@ void test_validation() {
 int main() {
     try {
         test_edge_cases();
+        test_clause_edge_cases_and_option_parity();
         test_exhaustive_two_variable_corpus();
         test_watched_literal_backtracking_corpus();
         test_long_unit_propagation_chain();
