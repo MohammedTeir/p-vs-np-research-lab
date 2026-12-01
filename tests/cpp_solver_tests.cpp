@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <vector>
 
@@ -63,6 +64,48 @@ void test_exhaustive_two_variable_corpus() {
     }
 }
 
+
+void test_watched_literal_backtracking_corpus() {
+    std::mt19937_64 rng(0x5A17D11ULL);
+    for (unsigned sample = 0; sample < 500; ++sample) {
+        constexpr std::size_t variables = 5;
+        pnp::Formula formula;
+        for (unsigned clause_index = 0; clause_index < 18; ++clause_index) {
+            std::vector<int> pool{1, 2, 3, 4, 5};
+            std::shuffle(pool.begin(), pool.end(), rng);
+            pnp::Clause clause;
+            for (std::size_t j = 0; j < 3; ++j) {
+                const int variable = pool[j];
+                clause.push_back((rng() & 1U) ? variable : -variable);
+            }
+            formula.push_back(std::move(clause));
+        }
+        const bool expected = brute_force_sat(formula, variables);
+        const auto actual = pnp::solve_dpll(formula, variables);
+        require((actual.status == pnp::SolveStatus::sat) == expected,
+                "watched-literal solver disagrees with brute-force 3-SAT oracle");
+        if (actual.status == pnp::SolveStatus::sat)
+            require(pnp::verify_assignment(formula, variables, actual.assignment),
+                    "watched-literal solver returned invalid model");
+    }
+}
+
+void test_long_unit_propagation_chain() {
+    constexpr std::size_t variables = 3000;
+    pnp::Formula formula;
+    formula.push_back({1});
+    for (std::size_t variable = 1; variable < variables; ++variable)
+        formula.push_back({-static_cast<int>(variable),
+                            static_cast<int>(variable + 1)});
+    const auto result = pnp::solve_dpll(formula, variables);
+    require(result.status == pnp::SolveStatus::sat,
+            "long implication chain must be SAT");
+    require(pnp::verify_assignment(formula, variables, result.assignment),
+            "long implication chain model must verify");
+    require(result.decisions == 0,
+            "unit propagation chain should not require decisions");
+}
+
 void test_validation() {
     bool rejected_zero = false;
     try { (void)pnp::solve_dpll({{0}}, 1); }
@@ -81,6 +124,8 @@ int main() {
     try {
         test_edge_cases();
         test_exhaustive_two_variable_corpus();
+        test_watched_literal_backtracking_corpus();
+        test_long_unit_propagation_chain();
         test_validation();
         std::cout << "All C++ DPLL tests passed\n";
         return 0;
