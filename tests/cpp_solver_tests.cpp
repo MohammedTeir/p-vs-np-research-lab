@@ -1,5 +1,7 @@
 #include "pnp/solver.hpp"
 
+#include <algorithm>
+
 #include <cstdint>
 #include <iostream>
 #include <random>
