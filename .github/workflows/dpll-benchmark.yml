@@ -1,0 +1,86 @@
+name: DPLL Benchmark
+
+on:
+  push:
+    branches: [phase-2-dpll-solver]
+    paths:
+      - '.github/workflows/dpll-benchmark.yml'
+      - 'python/pnp_lab/**'
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "Comma-separated variable counts"
+        required: true
+        default: "20,40,60"
+        type: string
+      ratio:
+        description: "Clauses per variable"
+        required: true
+        default: "4.0"
+        type: string
+      k:
+        description: "Clause width"
+        required: true
+        default: "3"
+        type: string
+      seed:
+        description: "Base random seed"
+        required: true
+        default: "42"
+        type: string
+      repeats:
+        description: "Measurements per generated instance"
+        required: true
+        default: "3"
+        type: string
+      max_decisions:
+        description: "Decision-node budget per solver run"
+        required: true
+        default: "20000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: "Benchmark ${{ matrix.family }} k-SAT"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [planted, random]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project
+        run: python -m pip install -e .
+
+      - name: Run benchmark
+        shell: bash
+        run: |
+          mkdir -p benchmark-results
+          pnp-lab benchmark \
+            --vars "${{ inputs.sizes || '20,40,60' }}" \
+            --ratio "${{ inputs.ratio || '4.0' }}" \
+            --k "${{ inputs.k || '3' }}" \
+            --seed "${{ inputs.seed || '42' }}" \
+            --family "${{ matrix.family }}" \
+            --repeats "${{ inputs.repeats || '3' }}" \
+            --max-decisions "${{ inputs.max_decisions || '20000' }}" \
+            --out "benchmark-results/phase-2-${{ matrix.family }}.csv"
+
+      - name: Upload benchmark CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: dpll-benchmark-${{ matrix.family }}
+          path: benchmark-results/*.csv
+          if-no-files-found: error
+          retention-days: 30

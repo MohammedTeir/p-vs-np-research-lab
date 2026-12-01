@@ -54,3 +54,32 @@ Python and C++ use different PRNGs, so equal seeds do not imply byte-identical i
 Do not develop directly on `main`. Do not merge a phase branch directly into `main`.
 
 See [docs/branching.md](docs/branching.md) and [docs/phases](docs/phases/) for the workflow and phase acceptance criteria.
+
+Solve a DIMACS CNF instance with the Python DPLL implementation:
+
+```bash
+pnp-lab solve results/sample.cnf
+pnp-lab solve results/sample.cnf --max-decisions 10000
+```
+
+The solver reports SAT, UNSAT, or UNKNOWN. A decision limit that prevents a conclusive search returns UNKNOWN, never a guessed UNSAT. SAT models are printed as signed DIMACS literals and can be checked with:
+
+```bash
+pnp-lab verify results/sample.cnf --assignment "1 -2 3"
+```
+
+
+## Phase 2 DPLL benchmarks
+
+Run a reproducible planted 3-SAT sweep and write measurements to CSV:
+
+```bash
+pnp-lab benchmark --vars 20,40,60 --ratio 4.0 --k 3 --seed 42 \
+  --family planted --repeats 3 --max-decisions 100000 \
+  --out results/phase-2-planted.csv
+```
+
+Use `--family random` for unconstrained random k-SAT instances. The benchmark
+records solver runtime, decisions, propagations, status, and SAT-model
+verification. See [the Phase 2 benchmark protocol](docs/experiments/phase-2-dpll-benchmark.md)
+for methodology and interpretation limits.
