@@ -1,4 +1,5 @@
 import itertools
+import random
 import pytest
 
 from pnp_lab.solver import solve
@@ -72,3 +73,40 @@ def test_rejects_invalid_literals(clauses, n_vars):
 def test_rejects_invalid_decision_limit():
     with pytest.raises(ValueError):
         solve([], 0, max_decisions=-1)
+
+
+
+def test_seeded_random_formulas_match_brute_force():
+    rng = random.Random(20261201)
+    for _ in range(500):
+        n_vars = rng.randint(0, 4)
+        if n_vars == 0:
+            clauses = [[]] if rng.random() < 0.2 else []
+        else:
+            clauses = []
+            for _ in range(rng.randint(0, 12)):
+                width = rng.randint(0, min(5, n_vars * 2))
+                clauses.append([
+                    rng.choice((-1, 1)) * rng.randint(1, n_vars)
+                    for _ in range(width)
+                ])
+        expected = brute_force(clauses, n_vars)
+        result = solve(clauses, n_vars)
+        assert result.status == ("SAT" if expected is not None else "UNSAT")
+        if result.status == "SAT":
+            assert len(result.assignment) == n_vars
+            assert verify_assignment(clauses, result.assignment)
+
+
+@pytest.mark.parametrize(
+    "clauses,n_vars,max_decisions",
+    [
+        ([], True, None),
+        ([(1.5,)], 1, None),
+        ([("1",)], 1, None),
+        ([], 0, True),
+    ],
+)
+def test_rejects_non_integer_inputs(clauses, n_vars, max_decisions):
+    with pytest.raises(ValueError):
+        solve(clauses, n_vars, max_decisions)
