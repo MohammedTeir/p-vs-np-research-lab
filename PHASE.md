@@ -1,23 +1,26 @@
-# Phase 2 — DPLL SAT solver
+# Phase 3 — C++ optimization
 
 ## Objective
-Implement a correct, deterministic reference DPLL solver before pursuing performance optimization.
+Port the validated solver design to C++20 and optimize it without changing semantics.
 
 ## Planned deliverables
-- Solver API with SAT, UNSAT, and UNKNOWN/TIMEOUT outcomes.
-- Unit propagation.
-- Pure-literal elimination (optional, measured separately).
-- Variable selection heuristics: first-unassigned baseline, then occurrence-based.
-- Recursive or iterative backtracking with clear invariants.
-- Model validation through the independent Phase 1 verifier.
-- Small exhaustive cross-check tests against brute force.
+- C++20 solver matching the Python reference API semantics.
+- Compact literal and clause representation.
+- Efficient assignment trail and rollback.
+- Watched-literal propagation, introduced behind tests.
+- Profiling counters for decisions, propagations, conflicts, and backtracks.
+- Cross-language DIMACS compatibility tests.
 
 ## Acceptance criteria
-- Correctly handles empty formulas, empty clauses, unit clauses, contradictory units, and repeated literals.
-- Every SAT model independently verifies.
-- UNSAT results agree with exhaustive enumeration for all generated small formulas in the test corpus.
-- Timeout is never reported as UNSAT.
-- Tests include deterministic regression instances.
+- Python and C++ agree on SAT/UNSAT for a shared corpus.
+- Every SAT model passes the independent verifier.
+- Sanitizer-enabled CI or documented sanitizer runs.
+- Performance comparisons use identical input instances and configurations.
+- Optimizations are justified by profiling, not intuition alone.
 
-## Non-goal
-A DPLL implementation is not expected to solve arbitrary large SAT instances or establish P versus NP.
+## Implementation sequence
+1. Establish a correct C++20 DPLL baseline with deterministic branching and explicit result states.
+2. Add independent C++ correctness tests and DIMACS solving.
+3. Add profiling counters and cross-language corpus checks.
+4. Introduce watched literals and trail-based rollback as separately validated optimizations.
+5. Compare baseline and optimized implementations on identical seeded instances.

@@ -1,0 +1,91 @@
+#include "pnp/solver.hpp"
+
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+bool brute_force_sat(const pnp::Formula& formula, std::size_t variables) {
+    const std::uint64_t limit = std::uint64_t{1} << variables;
+    for (std::uint64_t mask = 0; mask < limit; ++mask) {
+        std::vector<std::int8_t> assignment(variables + 1, 0);
+        for (std::size_t v = 1; v <= variables; ++v)
+            assignment[v] = static_cast<std::int8_t>((mask >> (v - 1)) & 1U);
+        if (pnp::verify_assignment(formula, variables, assignment)) return true;
+    }
+    return false;
+}
+
+void test_edge_cases() {
+    auto empty = pnp::solve_dpll({}, 0);
+    require(empty.status == pnp::SolveStatus::sat, "empty CNF must be SAT");
+    require(pnp::verify_assignment({}, 0, empty.assignment), "empty model must verify");
+
+    auto contradiction = pnp::solve_dpll({{}}, 0);
+    require(contradiction.status == pnp::SolveStatus::unsat, "empty clause must be UNSAT");
+
+    auto unit = pnp::solve_dpll({{1}, {-2, 1}}, 2);
+    require(unit.status == pnp::SolveStatus::sat, "unit formula must be SAT");
+    require(pnp::verify_assignment({{1}, {-2, 1}}, 2, unit.assignment),
+            "unit model must verify");
+
+    pnp::SolverOptions no_search;
+    no_search.max_decisions = 0;
+    const pnp::Formula requires_branching{{1, 2}, {-1, 2}, {1, -2}, {-1, -2}};
+    require(pnp::solve_dpll(requires_branching, 2, no_search).status ==
+                pnp::SolveStatus::unknown,
+            "zero decision budget must return UNKNOWN when branching is required");
+    require(pnp::solve_dpll(requires_branching, 2).status == pnp::SolveStatus::unsat,
+            "contradictory four-clause formula must be UNSAT");
+}
+
+void test_exhaustive_two_variable_corpus() {
+    const std::vector<pnp::Clause> candidates{
+        {1}, {-1}, {2}, {-2}, {1, 2}, {1, -2}, {-1, 2}, {-1, -2}
+    };
+    for (unsigned mask = 0; mask < 256; ++mask) {
+        pnp::Formula formula;
+        for (unsigned bit = 0; bit < candidates.size(); ++bit)
+            if ((mask & (1U << bit)) != 0) formula.push_back(candidates[bit]);
+        const bool expected = brute_force_sat(formula, 2);
+        const auto actual = pnp::solve_dpll(formula, 2);
+        require((actual.status == pnp::SolveStatus::sat) == expected,
+                "DPLL disagrees with brute-force oracle");
+        if (actual.status == pnp::SolveStatus::sat)
+            require(pnp::verify_assignment(formula, 2, actual.assignment),
+                    "solver returned an invalid SAT assignment");
+    }
+}
+
+void test_validation() {
+    bool rejected_zero = false;
+    try { (void)pnp::solve_dpll({{0}}, 1); }
+    catch (const std::invalid_argument&) { rejected_zero = true; }
+    require(rejected_zero, "zero literal must be rejected");
+
+    bool rejected_range = false;
+    try { (void)pnp::solve_dpll({{2}}, 1); }
+    catch (const std::invalid_argument&) { rejected_range = true; }
+    require(rejected_range, "out-of-range literal must be rejected");
+}
+
+} // namespace
+
+int main() {
+    try {
+        test_edge_cases();
+        test_exhaustive_two_variable_corpus();
+        test_validation();
+        std::cout << "All C++ DPLL tests passed\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Test failure: " << error.what() << '\n';
+        return 1;
+    }
+}
