@@ -68,13 +68,13 @@ jobs:
         run: |
           mkdir -p benchmark-results
           pnp-lab benchmark \
-            --vars "${{ inputs.sizes }}" \
-            --ratio "${{ inputs.ratio }}" \
-            --k "${{ inputs.k }}" \
-            --seed "${{ inputs.seed }}" \
+            --vars "${{ inputs.sizes || '20,40,60' }}" \
+            --ratio "${{ inputs.ratio || '4.0' }}" \
+            --k "${{ inputs.k || '3' }}" \
+            --seed "${{ inputs.seed || '42' }}" \
             --family "${{ matrix.family }}" \
-            --repeats "${{ inputs.repeats }}" \
-            --max-decisions "${{ inputs.max_decisions }}" \
+            --repeats "${{ inputs.repeats || '3' }}" \
+            --max-decisions "${{ inputs.max_decisions || '20000' }}" \
             --out "benchmark-results/phase-2-${{ matrix.family }}.csv"
 
       - name: Upload benchmark CSV
