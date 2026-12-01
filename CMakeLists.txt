@@ -9,18 +9,24 @@ add_library(pnp_solver
     cpp/src/cnf.cpp
     cpp/src/generator.cpp
     cpp/src/solver.cpp
+    cpp/src/solver_baseline.cpp
 )
 target_include_directories(pnp_solver PUBLIC cpp/include)
 
 add_executable(pnp_cpp cpp/src/main.cpp)
 target_link_libraries(pnp_cpp PRIVATE pnp_solver)
 
+add_executable(pnp_benchmark cpp/src/benchmark.cpp)
+target_link_libraries(pnp_benchmark PRIVATE pnp_solver)
+
 if(MSVC)
     target_compile_options(pnp_solver PRIVATE /W4 /permissive-)
     target_compile_options(pnp_cpp PRIVATE /W4 /permissive-)
+    target_compile_options(pnp_benchmark PRIVATE /W4 /permissive-)
 else()
     target_compile_options(pnp_solver PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(pnp_cpp PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(pnp_benchmark PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 include(CTest)
