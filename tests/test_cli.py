@@ -49,3 +49,16 @@ def test_solve_cli_reports_unknown_when_budget_is_exhausted(
 
     assert "Status: UNKNOWN" in output
     assert "Assignment:" not in output
+
+def test_benchmark_cli_writes_csv(monkeypatch, capsys, tmp_path):
+    output = tmp_path / "benchmark.csv"
+    run_cli(
+        monkeypatch, capsys,
+        ["benchmark", "--vars", "5,6", "--ratio", "2", "--k", "3",
+         "--seed", "11", "--family", "planted", "--repeats", "1",
+         "--out", str(output)],
+    )
+    assert output.exists()
+    content = output.read_text(encoding="utf-8")
+    assert "model_verified" in content
+    assert "SAT" in content
