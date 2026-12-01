@@ -33,3 +33,24 @@ cmake --build build --config Release
 ```
 
 Python and C++ use different PRNGs, so equal seeds do not imply byte-identical instances. Record generator, parameters, seed, software versions, and machine details for every experiment.
+
+
+## Repository workflow
+
+- `main`: stable, reviewed releases only.
+- `develop`: integration branch for completed phase work.
+- `phase-1-sat-foundation` through `phase-6-mathematical-research`: isolated phase branches.
+
+### Branch flow
+
+`phase-* -> develop -> main`
+
+1. Implement one scoped phase on its matching `phase-*` branch.
+2. Run the relevant tests and update the phase documentation.
+3. Open a pull request from the phase branch into `develop`.
+4. Review and merge only after CI passes.
+5. When a coherent release is ready, open a separate pull request from `develop` into `main`.
+
+Do not develop directly on `main`. Do not merge a phase branch directly into `main`.
+
+See [docs/branching.md](docs/branching.md) and [docs/phases](docs/phases/) for the workflow and phase acceptance criteria.
