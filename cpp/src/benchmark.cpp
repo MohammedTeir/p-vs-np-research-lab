@@ -6,7 +6,6 @@
 #include <cmath>
 #include <cstdint>
 #include <fstream>
-#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -14,11 +13,6 @@
 #include <string>
 #include <vector>
 
-#if defined(__linux__)
-#include <sys/resource.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#endif
 
 namespace pnp {
 SolveResult solve_dpll_baseline(const Formula&, std::size_t, const SolverOptions&);
@@ -72,48 +66,6 @@ double minimum(const std::vector<double>& values) {
 
 double maximum(const std::vector<double>& values) {
     return *std::max_element(values.begin(), values.end());
-}
-
-// Measure each implementation in a fresh child process so its peak RSS high-water
-// mark is not contaminated by the other solver's allocations.
-long measure_peak_rss_kb(const std::function<void()>& function) {
-#if defined(__linux__)
-    int pipe_fds[2];
-    if (::pipe(pipe_fds) != 0) throw std::runtime_error("pipe failed for RSS measurement");
-    const pid_t child = ::fork();
-    if (child < 0) {
-        ::close(pipe_fds[0]);
-        ::close(pipe_fds[1]);
-        throw std::runtime_error("fork failed for RSS measurement");
-    }
-    if (child == 0) {
-        ::close(pipe_fds[0]);
-        long peak_kb = -1;
-        try {
-            function();
-            struct rusage usage {};
-            if (::getrusage(RUSAGE_SELF, &usage) != 0) ::_exit(3);
-            peak_kb = usage.ru_maxrss;
-        } catch (...) {
-            ::_exit(4);
-        }
-        const auto written = ::write(pipe_fds[1], &peak_kb, sizeof(peak_kb));
-        ::close(pipe_fds[1]);
-        ::_exit(written == static_cast<ssize_t>(sizeof(peak_kb)) ? 0 : 5);
-    }
-    ::close(pipe_fds[1]);
-    long peak_kb = -1;
-    const auto received = ::read(pipe_fds[0], &peak_kb, sizeof(peak_kb));
-    ::close(pipe_fds[0]);
-    int status = 0;
-    if (::waitpid(child, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0 ||
-        received != static_cast<ssize_t>(sizeof(peak_kb)))
-        throw std::runtime_error("isolated RSS measurement child failed");
-    return peak_kb;
-#else
-    (void)function;
-    return -1;
-#endif
 }
 
 pnp::Formula planted_3_sat(std::size_t variables, std::size_t clauses,
@@ -178,8 +130,7 @@ int main(int argc, char** argv) {
                   "baseline_max_us,optimized_median_us,optimized_min_us,optimized_max_us,"
                   "median_speedup,baseline_decisions,optimized_decisions,"
                   "baseline_propagations,optimized_propagations,baseline_conflicts,"
-                  "optimized_conflicts,baseline_backtracks,optimized_backtracks,"
-                  "baseline_peak_rss_kb,optimized_peak_rss_kb\n";
+                  "optimized_conflicts,baseline_backtracks,optimized_backtracks\n";
 
         constexpr std::size_t sizes[] = {40, 60, 80, 100, 120};
         constexpr double ratios[] = {3.0, 4.26, 5.0};
@@ -248,18 +199,6 @@ int main(int argc, char** argv) {
                         const double speedup = optimized_median > 0.0
                             ? baseline_median / optimized_median : 0.0;
 
-                        const long baseline_peak_rss_kb = measure_peak_rss_kb([&] {
-                            const auto result = pnp::solve_dpll_baseline(formula, variables, options);
-                            if (result.status == pnp::SolveStatus::sat &&
-                                !pnp::verify_assignment(formula, variables, result.assignment))
-                                throw std::runtime_error("baseline RSS child produced invalid model");
-                        });
-                        const long optimized_peak_rss_kb = measure_peak_rss_kb([&] {
-                            const auto result = pnp::solve_dpll(formula, variables, options);
-                            if (result.status == pnp::SolveStatus::sat &&
-                                !pnp::verify_assignment(formula, variables, result.assignment))
-                                throw std::runtime_error("optimized RSS child produced invalid model");
-                        });
 
                         if (outcome.baseline.status == pnp::SolveStatus::unknown ||
                             outcome.optimized.status == pnp::SolveStatus::unknown) {
@@ -283,8 +222,8 @@ int main(int argc, char** argv) {
                                << outcome.baseline.decisions << ',' << outcome.optimized.decisions << ','
                                << outcome.baseline.propagations << ',' << outcome.optimized.propagations << ','
                                << outcome.baseline.conflicts << ',' << outcome.optimized.conflicts << ','
-                               << outcome.baseline.backtracks << ',' << outcome.optimized.backtracks << ','
-                               << baseline_peak_rss_kb << ',' << optimized_peak_rss_kb << '\n';
+                               << outcome.baseline.backtracks << ',' << outcome.optimized.backtracks
+                               << '\n';
 
                         ++instance_count;
                         std::cout << family << " n=" << variables << " ratio=" << ratio
