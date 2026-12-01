@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <random>
+#include <utility>
 #include <stdexcept>
 #include <string>
 #include <vector>
