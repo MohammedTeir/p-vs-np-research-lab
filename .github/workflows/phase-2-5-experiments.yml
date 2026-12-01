@@ -1,0 +1,66 @@
+name: Phase 2.5 SAT Experiments
+
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "Comma-separated variable counts"
+        required: true
+        default: "20,40,60,80,100"
+        type: string
+      ratios:
+        description: "Comma-separated clauses/variable ratios"
+        required: true
+        default: "3.0,4.0,4.26,5.0"
+        type: string
+      seeds_per_group:
+        description: "Independent instances per family/size/ratio cell"
+        required: true
+        default: "10"
+        type: string
+      base_seed:
+        description: "Base seed"
+        required: true
+        default: "20261201"
+        type: string
+      max_decisions:
+        description: "Decision-node budget per solve"
+        required: true
+        default: "2000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [planted, random]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Run independent-instance experiment
+        run: |
+          mkdir -p experiment-results
+          pnp-lab experiment \
+            --vars "${{ inputs.sizes }}" \
+            --ratios "${{ inputs.ratios }}" \
+            --seeds-per-group "${{ inputs.seeds_per_group }}" \
+            --base-seed "${{ inputs.base_seed }}" \
+            --families "${{ matrix.family }}" \
+            --max-decisions "${{ inputs.max_decisions }}" \
+            --out "experiment-results/phase-2-5-${{ matrix.family }}-raw.csv" \
+            --summary-out "experiment-results/phase-2-5-${{ matrix.family }}-summary.csv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-2-5-${{ matrix.family }}-results
+          path: experiment-results/*.csv
+          if-no-files-found: error
+          retention-days: 90
