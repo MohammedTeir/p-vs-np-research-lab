@@ -57,9 +57,24 @@ public:
                 const SolverOptions& options, SolveResult& result)
         : formula_(formula), options_(options), result_(result),
           values_(n_vars + 1U, -1), watches_(2U * n_vars),
-          watch_positions_(formula.size(), std::array<std::size_t, 2>{0U, 0U}) {}
+          watch_positions_(formula.size(), std::array<std::size_t, 2>{0U, 0U}),
+          positive_counts_(n_vars + 1U, 0U), negative_counts_(n_vars + 1U, 0U),
+          polarity_(n_vars + 1U, 0U), watch_counts_(2U * n_vars, 0U) {
+        trail_.reserve(n_vars);
+        decisions_.reserve(n_vars);
+    }
 
     SolveStatus run() {
+        // Reserve each watch bucket from its initial population.
+        for (const auto& clause : formula_) {
+            if (clause.empty()) continue;
+            ++watch_counts_[literal_index(clause[0])];
+            if (clause.size() > 1U)
+                ++watch_counts_[literal_index(clause[1])];
+        }
+        for (std::size_t i = 0; i < watches_.size(); ++i)
+            watches_[i].reserve(watch_counts_[i]);
+
         for (std::size_t cid = 0; cid < formula_.size(); ++cid) {
             const auto& clause = formula_[cid];
             if (clause.empty()) {
@@ -193,7 +208,7 @@ private:
 
     bool eliminate_pure_literals() {
         if (!options_.pure_literal_elimination) return false;
-        std::vector<unsigned char> polarity(values_.size(), 0U);
+        std::fill(polarity_.begin(), polarity_.end(), 0U);
         for (const auto& clause : formula_) {
             bool satisfied = false;
             for (const int literal : clause) {
@@ -209,15 +224,15 @@ private:
                 const auto variable = static_cast<std::size_t>(
                     literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
                 if (values_[variable] == -1)
-                    polarity[variable] |= literal > 0 ? 2U : 1U;
+                    polarity_[variable] |= literal > 0 ? 2U : 1U;
             }
         }
 
         bool changed = false;
         for (std::size_t variable = 1; variable < values_.size(); ++variable) {
             if (values_[variable] == -1 &&
-                (polarity[variable] == 1U || polarity[variable] == 2U)) {
-                const int literal = polarity[variable] == 2U
+                (polarity_[variable] == 1U || polarity_[variable] == 2U)) {
+                const int literal = polarity_[variable] == 2U
                     ? static_cast<int>(variable) : -static_cast<int>(variable);
                 if (enqueue(literal)) {
                     ++result_.propagations;
@@ -236,8 +251,8 @@ private:
     }
 
     int choose_variable(bool& preferred_value) const {
-        std::vector<std::size_t> positive(values_.size(), 0U);
-        std::vector<std::size_t> negative(values_.size(), 0U);
+        std::fill(positive_counts_.begin(), positive_counts_.end(), 0U);
+        std::fill(negative_counts_.begin(), negative_counts_.end(), 0U);
         for (const auto& clause : formula_) {
             bool satisfied = false;
             for (const int literal : clause) {
@@ -253,8 +268,8 @@ private:
                 const auto variable = static_cast<std::size_t>(
                     literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
                 if (values_[variable] == -1) {
-                    if (literal > 0) ++positive[variable];
-                    else ++negative[variable];
+                    if (literal > 0) ++positive_counts_[variable];
+                    else ++negative_counts_[variable];
                 }
             }
         }
@@ -262,11 +277,11 @@ private:
         int best = 0;
         std::size_t best_score = 0;
         for (std::size_t variable = 1; variable < values_.size(); ++variable) {
-            const auto score = positive[variable] + negative[variable];
+            const auto score = positive_counts_[variable] + negative_counts_[variable];
             if (values_[variable] == -1 && score > best_score) {
                 best = static_cast<int>(variable);
                 best_score = score;
-                preferred_value = positive[variable] >= negative[variable];
+                preferred_value = positive_counts_[variable] >= negative_counts_[variable];
             }
         }
         return best;
@@ -278,6 +293,10 @@ private:
     Assignment values_;
     std::vector<std::vector<std::size_t>> watches_;
     std::vector<std::array<std::size_t, 2>> watch_positions_;
+    std::vector<std::size_t> positive_counts_;
+    std::vector<std::size_t> negative_counts_;
+    std::vector<unsigned char> polarity_;
+    std::vector<std::size_t> watch_counts_;
     std::vector<int> trail_;
     std::size_t queue_head_ = 0;
     std::vector<DecisionFrame> decisions_;
