@@ -67,3 +67,19 @@ The solver reports SAT, UNSAT, or UNKNOWN. A decision limit that prevents a conc
 ```bash
 pnp-lab verify results/sample.cnf --assignment "1 -2 3"
 ```
+
+
+## Phase 2 DPLL benchmarks
+
+Run a reproducible planted 3-SAT sweep and write measurements to CSV:
+
+```bash
+pnp-lab benchmark --vars 20,40,60 --ratio 4.0 --k 3 --seed 42 \
+  --family planted --repeats 3 --max-decisions 100000 \
+  --out results/phase-2-planted.csv
+```
+
+Use `--family random` for unconstrained random k-SAT instances. The benchmark
+records solver runtime, decisions, propagations, status, and SAT-model
+verification. See [the Phase 2 benchmark protocol](docs/experiments/phase-2-dpll-benchmark.md)
+for methodology and interpretation limits.
