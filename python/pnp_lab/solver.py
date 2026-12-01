@@ -12,11 +12,14 @@ class SolveResult:
 
 
 def _validate_formula(clauses, n_vars: int):
-    if not isinstance(n_vars, int) or n_vars < 0:
+    if isinstance(n_vars, bool) or not isinstance(n_vars, int) or n_vars < 0:
         raise ValueError("n_vars must be a non-negative integer")
     normalized = []
     for clause in clauses:
-        row = tuple(int(lit) for lit in clause)
+        row_values = tuple(clause)
+        if any(isinstance(lit, bool) or not isinstance(lit, int) for lit in row_values):
+            raise ValueError("literals must be integers")
+        row = row_values
         if any(lit == 0 or abs(lit) > n_vars for lit in row):
             raise ValueError("literal outside declared variable range")
         normalized.append(row)
@@ -79,7 +82,7 @@ def solve(clauses, n_vars: int, max_decisions: Optional[int] = None) -> SolveRes
     """Return SAT, UNSAT, or UNKNOWN. The budget counts decision nodes."""
     formula = _validate_formula(clauses, n_vars)
     if max_decisions is not None:
-        if not isinstance(max_decisions, int) or max_decisions < 0:
+        if isinstance(max_decisions, bool) or not isinstance(max_decisions, int) or max_decisions < 0:
             raise ValueError("max_decisions must be a non-negative integer or None")
 
     stats = {"decisions": 0, "propagations": 0}
