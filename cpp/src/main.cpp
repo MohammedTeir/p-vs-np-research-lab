@@ -124,8 +124,24 @@ int main(int argc, char** argv) {
         }
 
         if (command == "generate") {
-            std::cerr << "The generate command is retained in the Python CLI during this phase.\n";
-            return 2;
+            if (argc != 12) { usage(); return 2; }
+            std::size_t variables = 0, clauses = 0, width = 0, seed = 0;
+            std::string output;
+            for (int i = 2; i < argc; i += 2) {
+                const std::string key = argv[i];
+                if (key == "--vars") variables = parse_size(argv[i + 1], "variable count");
+                else if (key == "--clauses") clauses = parse_size(argv[i + 1], "clause count");
+                else if (key == "--k") width = parse_size(argv[i + 1], "clause width");
+                else if (key == "--seed") seed = parse_size(argv[i + 1], "seed");
+                else if (key == "--out") output = argv[i + 1];
+                else throw std::invalid_argument("unknown option: " + key);
+            }
+            if (output.empty()) throw std::invalid_argument("--out is required");
+            const auto formula = pnp::random_k_sat(variables, clauses, width, seed);
+            pnp::write_dimacs(formula, variables, output);
+            std::cout << "Generated " << clauses << " clauses over "
+                      << variables << " variables: " << output << "\n";
+            return 0;
         }
         usage();
         return 2;
