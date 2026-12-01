@@ -1,4 +1,5 @@
 #include "pnp/cnf.hpp"
+#include "pnp/generator.hpp"
 #include "pnp/solver.hpp"
 
 #include <charconv>
