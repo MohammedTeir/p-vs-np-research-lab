@@ -58,11 +58,17 @@ CI run [#46706355183](https://github.com/MohammedTeir/p-vs-np-research-lab/actio
 
 The memory benchmark and sanitizer steps are Linux-only in the current workflow; they were not run on macOS.
 
+### Latest test additions
+
+The C++ test suite now includes explicit repeated-literal, tautology, contradictory-unit, and pure-literal-elimination parity cases.
+
+DIMACS CLI integration tests are registered with CTest for multiline clauses, multiple clauses on one line, empty clauses, malformed headers, clause-count mismatches, out-of-range literals, and unterminated clauses.
+
+A Python/C++ parity test now runs 208 fixed and seeded formulas through both implementations. It compares SAT/UNSAT outcomes and independently verifies every returned SAT model. This test is part of CTest and requires the Python 3 interpreter at configure time when BUILD_TESTING is enabled.
+
 ### Remaining acceptance work
 
-- Add and run explicit DIMACS CLI integration tests for multiline clauses, malformed headers, clause-count mismatches, and invalid literals.
-- Add a shared fixed corpus that compares Python and C++ SAT/UNSAT outcomes directly; current C++ brute-force-oracle tests are valuable but are not a substitute for this cross-language check.
-- Re-run CI after the latest edge-case test additions and update the PR description from the latest verified results.
+- Confirm the latest CI run, including the new 208-formula cross-language test, passes on Ubuntu and macOS.
 - Keep performance claims scoped to the tested corpus and runner. Do not claim that P versus NP has been resolved.
 
 ## Benchmark run 001
