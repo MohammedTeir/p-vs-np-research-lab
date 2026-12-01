@@ -1,6 +1,7 @@
 #include "pnp/generator.hpp"
 #include "pnp/solver.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
