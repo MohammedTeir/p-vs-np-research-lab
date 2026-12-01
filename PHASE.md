@@ -41,3 +41,9 @@ Pure-literal elimination remains optional and is performed at propagation fixed 
 
 ### Performance status
 Watched literals reduce repeated full-clause scans during unit propagation, and trail rollback avoids copying the entire assignment for each branch. No speedup percentage is claimed yet. A reproducible baseline-versus-optimized benchmark on identical instances is still required before making quantitative performance claims.
+
+## Benchmark run 001
+
+A controlled initial comparison is now implemented in `pnp_benchmark`. It preserves the pre-optimization solver as a benchmark-only reference and compares it against the watched-literal/trail solver on identical seeded random 3-SAT inputs.
+
+Run 001 covered 27 instances (40, 60, and 80 variables; clause ratios 3.00, 4.26, and 5.00; three fixed seeds). All statuses matched (9 SAT, 18 UNSAT), and all SAT models passed the independent verifier. Median per-instance speedup was 2.97x; the range was 0.81x–4.29x. See `docs/experiments/phase-3-benchmark-run-001.md` and its raw CSV for the full method and limitations. These are preliminary single-run measurements on one hosted CI runner, not a universal performance claim.
