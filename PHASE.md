@@ -24,3 +24,20 @@ Port the validated solver design to C++20 and optimize it without changing seman
 3. Add profiling counters and cross-language corpus checks.
 4. Introduce watched literals and trail-based rollback as separately validated optimizations.
 5. Compare baseline and optimized implementations on identical seeded instances.
+
+## Current implementation
+
+The current C++ solver uses two watched literals per non-unit clause. When a watched literal becomes false, propagation either moves that watch to a non-false literal, forces the other watched literal, or reports a conflict. Unit clauses are enqueued at initialization.
+
+Assignments are stored in a single trail. Decision frames record trail boundaries, and backtracking unassigns only trail entries after the relevant boundary. Watch positions are intentionally not rolled back: moving watches to literals that remain non-false is valid across backtracking.
+
+Pure-literal elimination remains optional and is performed at propagation fixed points. Branch selection is still deterministic occurrence-based scoring; this phase has not yet introduced VSIDS, clause learning, restarts, or non-chronological backtracking.
+
+### Added correctness coverage
+- Exhaustive 256-formula corpus over two variables against a brute-force oracle.
+- 500 seeded random 3-SAT instances over five variables against a brute-force oracle.
+- 3,000-variable implication chain to exercise iterative propagation without recursion.
+- Empty CNF, empty clause, decision-budget, literal validation, and independent model verification.
+
+### Performance status
+Watched literals reduce repeated full-clause scans during unit propagation, and trail rollback avoids copying the entire assignment for each branch. No speedup percentage is claimed yet. A reproducible baseline-versus-optimized benchmark on identical instances is still required before making quantitative performance claims.
