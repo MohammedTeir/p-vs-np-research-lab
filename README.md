@@ -33,3 +33,19 @@ cmake --build build --config Release
 ```
 
 Python and C++ use different PRNGs, so equal seeds do not imply byte-identical instances. Record generator, parameters, seed, software versions, and machine details for every experiment.
+
+
+## Phase 2 — DPLL solver
+
+Solve a DIMACS CNF instance with the Python DPLL implementation:
+
+```bash
+pnp-lab solve results/sample.cnf
+pnp-lab solve results/sample.cnf --max-decisions 10000
+```
+
+The solver reports SAT, UNSAT, or UNKNOWN. A decision limit that prevents a conclusive search returns UNKNOWN, never a guessed UNSAT. SAT models are printed as signed DIMACS literals and can be checked with:
+
+```bash
+pnp-lab verify results/sample.cnf --assignment "1 -2 3"
+```
