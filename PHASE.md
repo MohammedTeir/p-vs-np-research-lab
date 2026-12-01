@@ -40,7 +40,30 @@ Pure-literal elimination remains optional and is performed at propagation fixed 
 - Empty CNF, empty clause, decision-budget, literal validation, and independent model verification.
 
 ### Performance status
-Watched literals reduce repeated full-clause scans during unit propagation, and trail rollback avoids copying the entire assignment for each branch. No speedup percentage is claimed yet. A reproducible baseline-versus-optimized benchmark on identical instances is still required before making quantitative performance claims.
+
+Reproducible baseline-versus-optimized benchmarks are now available. The latest Linux run (78 seeded random/planted 3-SAT instances, with repeated trials) reports a 2.649x median per-instance speedup. This is an empirical result for the tested corpus and hosted runner, not a universal performance guarantee.
+
+The scratch-buffer follow-up reduced the optimized solver's median ordinary requested allocation bytes by 59.6% and median allocation calls by 61.9% versus the immediately preceding implementation. The optimized solver still has a higher median allocation-call count than the baseline. Process peak RSS remains slightly higher for optimized in the median (+88 KiB paired difference in the latest run); no reduction in peak memory has been demonstrated.
+
+See `docs/experiments/phase-3-allocation-run-006.md` for methodology, raw comparisons, and limitations.
+
+### Latest validation status
+
+CI run [#46706355183](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46706355183) passed:
+- Python test suite.
+- C++ Release configure, build, and CTest on Ubuntu and macOS.
+- Timing and allocation benchmarks on Ubuntu and macOS.
+- Linux isolated peak-RSS benchmark.
+- Linux AddressSanitizer and UndefinedBehaviorSanitizer build/tests.
+
+The memory benchmark and sanitizer steps are Linux-only in the current workflow; they were not run on macOS.
+
+### Remaining acceptance work
+
+- Add and run explicit DIMACS CLI integration tests for multiline clauses, malformed headers, clause-count mismatches, and invalid literals.
+- Add a shared fixed corpus that compares Python and C++ SAT/UNSAT outcomes directly; current C++ brute-force-oracle tests are valuable but are not a substitute for this cross-language check.
+- Re-run CI after the latest edge-case test additions and update the PR description from the latest verified results.
+- Keep performance claims scoped to the tested corpus and runner. Do not claim that P versus NP has been resolved.
 
 ## Benchmark run 001
 
