@@ -20,7 +20,8 @@ SolveResult solve_dpll_baseline(const Formula&, std::size_t, const SolverOptions
 namespace {
 
 using Clock = std::chrono::steady_clock;
-constexpr std::size_t kTrials = 5;
+constexpr std::size_t kDefaultTrials = 5;
+constexpr std::size_t kLargeInstanceTrials = 3;
 constexpr std::size_t kDecisionBudget = 1500;
 
 const char* status_name(pnp::SolveStatus status) {
@@ -127,9 +128,10 @@ int main(int argc, char** argv) {
                   "status_baseline,status_optimized,baseline_median_us,baseline_min_us,"
                   "baseline_max_us,optimized_median_us,optimized_min_us,optimized_max_us,"
                   "median_speedup,baseline_decisions,optimized_decisions,"
-                  "baseline_propagations,optimized_propagations\n";
+                  "baseline_propagations,optimized_propagations,baseline_conflicts,"
+                  "optimized_conflicts,baseline_backtracks,optimized_backtracks\n";
 
-        constexpr std::size_t sizes[] = {40, 60, 80};
+        constexpr std::size_t sizes[] = {40, 60, 80, 100, 120};
         constexpr double ratios[] = {3.0, 4.26, 5.0};
         constexpr std::uint64_t seeds[] = {101, 202, 303};
         constexpr const char* families[] = {"random", "planted"};
@@ -140,14 +142,18 @@ int main(int argc, char** argv) {
         std::size_t sat_count = 0;
         std::size_t unsat_count = 0;
 
-        std::cout << "Repeated Phase 3 benchmark; trials=" << kTrials
+        std::cout << "Repeated Phase 3 benchmark; trials=5 (3 for n>=100)"
                   << ", decision_budget=" << kDecisionBudget
                   << ", warmup=1 per solver and instance\n";
 
         for (const auto* family : families) {
             for (const auto variables : sizes) {
-                for (const auto ratio : ratios) {
+                const std::size_t ratio_count = variables >= 100U ? 2U : 3U;
+                for (std::size_t ratio_index = 0; ratio_index < ratio_count; ++ratio_index) {
+                    const auto ratio = ratios[ratio_index];
                     for (const auto seed : seeds) {
+                        const std::size_t trials = variables >= 100U
+                            ? kLargeInstanceTrials : kDefaultTrials;
                         const auto clauses = static_cast<std::size_t>(
                             std::llround(static_cast<double>(variables) * ratio));
                         const auto formula = std::string(family) == "random"
@@ -165,10 +171,10 @@ int main(int argc, char** argv) {
 
                         std::vector<double> baseline_times;
                         std::vector<double> optimized_times;
-                        baseline_times.reserve(kTrials);
-                        optimized_times.reserve(kTrials);
+                        baseline_times.reserve(trials);
+                        optimized_times.reserve(trials);
 
-                        for (std::size_t trial = 0; trial < kTrials; ++trial) {
+                        for (std::size_t trial = 0; trial < trials; ++trial) {
                             if ((trial % 2U) == 0U) {
                                 baseline_times.push_back(measure_us([&] {
                                     outcome.baseline = pnp::solve_dpll_baseline(formula, variables, options);
@@ -203,7 +209,7 @@ int main(int argc, char** argv) {
 
                         output << family << ',' << variables << ',' << clauses << ','
                                << std::fixed << std::setprecision(2) << ratio << ','
-                               << seed << ',' << kTrials << ',' << kDecisionBudget << ','
+                               << seed << ',' << trials << ',' << kDecisionBudget << ','
                                << status_name(outcome.baseline.status) << ','
                                << status_name(outcome.optimized.status) << ','
                                << std::setprecision(3)
@@ -212,7 +218,9 @@ int main(int argc, char** argv) {
                                << minimum(optimized_times) << ',' << maximum(optimized_times) << ','
                                << std::setprecision(4) << speedup << ','
                                << outcome.baseline.decisions << ',' << outcome.optimized.decisions << ','
-                               << outcome.baseline.propagations << ',' << outcome.optimized.propagations
+                               << outcome.baseline.propagations << ',' << outcome.optimized.propagations << ','
+                               << outcome.baseline.conflicts << ',' << outcome.optimized.conflicts << ','
+                               << outcome.baseline.backtracks << ',' << outcome.optimized.backtracks
                                << '\n';
 
                         ++instance_count;
