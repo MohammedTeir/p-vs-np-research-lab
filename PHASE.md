@@ -47,3 +47,12 @@ Watched literals reduce repeated full-clause scans during unit propagation, and 
 A controlled initial comparison is now implemented in `pnp_benchmark`. It preserves the pre-optimization solver as a benchmark-only reference and compares it against the watched-literal/trail solver on identical seeded random 3-SAT inputs.
 
 Run 001 covered 27 instances (40, 60, and 80 variables; clause ratios 3.00, 4.26, and 5.00; three fixed seeds). All statuses matched (9 SAT, 18 UNSAT), and all SAT models passed the independent verifier. Median per-instance speedup was 2.97x; the range was 0.81x–4.29x. See `docs/experiments/phase-3-benchmark-run-001.md` and its raw CSV for the full method and limitations. These are preliminary single-run measurements on one hosted CI runner, not a universal performance claim.
+
+
+## Benchmark run 002 — repeated trials and planted instances
+
+The benchmark now performs one discarded warm-up and five timed trials per solver for each instance, alternating execution order. It reports median, minimum, and maximum timings. A deterministic planted-satisfiable 3-SAT generator was added alongside the existing random generator.
+
+Run 002 covered 54 instances (27 random and 27 planted; 40/60/80 variables; ratios 3.00/4.26/5.00; three seeds). Both implementations agreed on all 54 definitive outcomes: 36 SAT and 18 UNSAT, with no UNKNOWN results. All 36 SAT assignments passed independent verification. The median of per-instance median-speedup ratios was 2.64x; random-family median speedup was 2.92x and planted-family median speedup was 1.70x. Per-instance speedups ranged from 1.08x to 4.15x. See `docs/experiments/phase-3-benchmark-run-002.md`; the raw CSV is retained as the CI artifact for run [#46698076319](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46698076319).
+
+These are measurements from one hosted runner and generated instances up to 80 variables. Larger instances, memory profiling, and cross-machine repetitions remain outstanding; no universal performance claim is made.
