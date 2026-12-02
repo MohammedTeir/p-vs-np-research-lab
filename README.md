@@ -83,3 +83,10 @@ Use `--family random` for unconstrained random k-SAT instances. The benchmark
 records solver runtime, decisions, propagations, status, and SAT-model
 verification. See [the Phase 2 benchmark protocol](docs/experiments/phase-2-dpll-benchmark.md)
 for methodology and interpretation limits.
+
+
+## Phase 4 benchmarking
+
+The Phase 4 experiment protocol broadens the earlier small benchmark runs into an independently seeded matrix across random and planted 3-SAT families. It preserves raw per-instance observations, grouped median/P90 summaries, explicit UNKNOWN outcomes, and execution metadata.
+
+See [the Phase 4 benchmark protocol](docs/experiments/phase-4-benchmark-protocol.md). The manual [Phase 4 Benchmark workflow](.github/workflows/phase-4-benchmark.yml) uploads separate raw and summary CSV artifacts plus machine/configuration metadata for each family.
