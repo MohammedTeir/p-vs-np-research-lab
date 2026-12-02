@@ -47,6 +47,13 @@ The workflow artifact also records source commit, Python version, operating syst
 6. Do not infer worst-case complexity, a universal threshold, or P versus NP from this finite generated sample.
 
 
+
+## Structured instance family — pigeonhole principle
+
+Added a deterministic pigeonhole CNF generator, separate from the random/planted 3-SAT matrix. For p pigeons and h holes, Boolean variable x[p,h] means pigeon p occupies hole h. Clauses enforce at least one hole per pigeon, at most one hole per pigeon, and at most one pigeon per hole. The formula is satisfiable exactly when p <= h; the default generator dimension h = p - 1 therefore produces a known-UNSAT family. The encoding uses p × h variables and has a different structural scaling from fixed-ratio random 3-SAT, so its results must be reported in a separate suite rather than pooled into the 3-SAT ratio matrix.
+
+The generator returns both the clauses and variable count, uses deterministic variable numbering, and validates positive dimensions. Tests cover a satisfiable 2-pigeon/2-hole instance, an unsatisfiable 3-pigeon/2-hole instance, deterministic output, and literal bounds.
+
 ## Statistical uncertainty — bootstrap confidence intervals
 
 The summary CSV reports percentile-bootstrap 95% confidence intervals for the median runtime, decisions, and propagations in every family/size/ratio cell. Each interval is computed by resampling the independent formula-level observations with replacement, drawing a bootstrap sample of the same size as the cell, and recalculating its median. The implementation uses 2,000 resamples and a deterministic seed derived from the cell identity and metric, so rerunning the same raw observations produces identical intervals.
