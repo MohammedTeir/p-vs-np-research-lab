@@ -67,3 +67,31 @@ jobs:
       - name: Run sanitizer tests
         if: runner.os == 'Linux'
         run: ctest --test-dir build-sanitize --output-on-failure
+
+  structured-pigeonhole-smoke:
+    name: Structured pigeonhole benchmark smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: python -m pip install -e ".[dev]"
+      - name: Run default structured benchmark dimensions
+        run: |
+          mkdir -p structured-results
+          pnp-lab pigeonhole-benchmark \
+            --pigeons 2,3,4,5,6 \
+            --hole-offsets=-1,0 --max-decisions 100000 \
+            --out structured-results/pigeonhole-raw.csv \
+            --summary-out structured-results/pigeonhole-summary.csv \
+            --metadata-out structured-results/pigeonhole-metadata.json
+      - name: Upload structured benchmark smoke results
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-pigeonhole-smoke
+          path: structured-results/*
+          if-no-files-found: error
+          retention-days: 30
