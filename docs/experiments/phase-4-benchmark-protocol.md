@@ -40,7 +40,7 @@ The workflow artifact also records source commit, Python version, operating syst
 
 ## Analysis rules
 1. Compare cells only within the same family, variable count, ratio, solver version, and decision budget.
-2. Report SAT, UNSAT, and UNKNOWN counts together. If UNKNOWN exists, SAT count divided by all instances is only the observed SAT-return rate, not a satisfiability-probability estimate.
+2. Report SAT, UNSAT, and UNKNOWN counts together. If UNKNOWN exists, SAT count divided by all instances is only the observed SAT-return rate, not a satisfiability-probability estimate. The summary column is named `sat_return_rate` to make that distinction explicit.
 3. Report median and P90 runtime and work counters. Preserve per-instance observations for independent review.
 4. Keep random and planted distributions separate.
 5. Runtime is affected by host load and hardware. Work counters are solver-specific and are not direct measures of asymptotic complexity.
