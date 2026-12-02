@@ -36,13 +36,14 @@ permissions:
 
 jobs:
   benchmark:
-    name: "Phase 4 — ${{ matrix.family }} 3-SAT"
-    runs-on: ubuntu-latest
+    name: "Phase 4 — ${{ matrix.family }} 3-SAT (${{ matrix.runner }})"
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         family: [random, planted]
+        runner: [ubuntu-latest, macos-latest]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -61,6 +62,7 @@ jobs:
       - name: Validate inputs and run independent-instance matrix
         env:
           FAMILY: ${{ matrix.family }}
+          RUNNER_LABEL: ${{ matrix.runner }}
           SIZES: ${{ inputs.sizes || '20,40,60,80,100' }}
           RATIOS: ${{ inputs.ratios || '3.0,4.0,4.26,5.0' }}
           SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '10' }}
@@ -123,6 +125,7 @@ jobs:
           metadata = {
               "phase": 4,
               "family": os.environ["FAMILY"],
+              "runner_label": os.environ["RUNNER_LABEL"],
               "sizes": os.environ["SIZES"],
               "ratios": os.environ["RATIOS"],
               "seeds_per_group": int(os.environ["SEEDS_PER_GROUP"]),
@@ -148,7 +151,7 @@ jobs:
       - name: Upload raw data, summaries, and metadata
         uses: actions/upload-artifact@v4
         with:
-          name: phase-4-${{ matrix.family }}-${{ github.run_id }}
+          name: phase-4-${{ matrix.family }}-${{ matrix.runner }}-${{ github.run_id }}
           path: benchmark-results/*
           if-no-files-found: error
           retention-days: 90
