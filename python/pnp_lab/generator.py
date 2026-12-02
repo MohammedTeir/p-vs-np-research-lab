@@ -30,3 +30,35 @@ def planted_k_sat(n_vars: int, n_clauses: int, k: int = 3, seed: int = 0):
             clause[j] = v if witness[v - 1] else -v
         clauses.append(tuple(clause))
     return clauses, witness
+
+def pigeonhole_cnf(pigeons: int, holes: int | None = None):
+    """Encode pigeonhole assignment as CNF; variables x[p,h] mean pigeon p uses hole h.
+
+    The formula is satisfiable exactly when pigeons <= holes. Variable IDs are
+    deterministic and one-based. This structured family is separate from
+    random/planted k-SAT and is not parameterized by a clause/variable ratio.
+    """
+    if isinstance(pigeons, bool) or not isinstance(pigeons, int) or pigeons < 1:
+        raise ValueError("pigeons must be a positive integer")
+    if holes is None:
+        holes = pigeons - 1
+    if isinstance(holes, bool) or not isinstance(holes, int) or holes < 1:
+        raise ValueError("holes must be a positive integer")
+    def var(pigeon, hole):
+        return pigeon * holes + hole + 1
+
+    clauses = []
+    # Every pigeon occupies at least one hole.
+    for p in range(pigeons):
+        clauses.append(tuple(var(p, h) for h in range(holes)))
+    # A pigeon cannot occupy two different holes.
+    for p in range(pigeons):
+        for h1 in range(holes):
+            for h2 in range(h1 + 1, holes):
+                clauses.append((-var(p, h1), -var(p, h2)))
+    # A hole cannot contain two different pigeons.
+    for h in range(holes):
+        for p1 in range(pigeons):
+            for p2 in range(p1 + 1, pigeons):
+                clauses.append((-var(p1, h), -var(p2, h)))
+    return clauses, pigeons * holes
