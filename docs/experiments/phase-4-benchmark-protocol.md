@@ -68,3 +68,20 @@ The sampling unit is the generated formula, not an individual solver timing. The
 - [ ] UNKNOWN counts are retained and reported.
 - [ ] Random and planted results are analyzed separately.
 - [ ] Report includes limitations and exact workflow/source commit.
+
+
+## Dedicated structured benchmark — pigeonhole principle
+
+Run the structured family independently from the random/planted 3-SAT ratio matrix:
+
+```bash
+pnp-lab pigeonhole-benchmark --pigeons 2,3,4,5,6,7,8 \
+  --hole-offsets=-1,0 --max-decisions 100000 \
+  --out results/pigeonhole-raw.csv \
+  --summary-out results/pigeonhole-summary.csv \
+  --metadata-out results/pigeonhole-metadata.json
+```
+
+For each pigeon count p and offset d, the runner generates h = p + d holes. Offset -1 creates the pigeonhole-principle UNSAT instance (p > h); offset 0 supplies a SAT control (p = h). The exact dimensions are retained in every raw row and are never pooled across sizes. Each row records p, h, variable/clause counts, canonical DIMACS SHA-256, solver status, runtime, decisions, propagations, and independent SAT-model verification. UNKNOWN remains a distinct outcome when the decision budget is exhausted.
+
+The dedicated `phase-4-structured-benchmark.yml` workflow accepts bounded dimensions, runs the complete test suite, and uploads raw CSV, dimension-level status counts, and environment/run metadata. The runner records one solve per generated formula; runtime remains an environment-specific observation. This suite is not evidence of general SAT complexity and must not be merged into the 3-SAT ratio summaries.
