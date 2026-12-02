@@ -105,3 +105,8 @@ pnp-lab pigeonhole-benchmark --pigeons 2,3,4,5,6,7,8 \
 ```
 
 See the separate [Phase 4 Structured Benchmark workflow](.github/workflows/phase-4-structured-benchmark.yml). Pigeonhole results are not pooled with the random/planted 3-SAT ratio matrix.
+
+
+### First Phase 4 results
+
+The first full default execution produced 400 formulas (200 random and 200 planted), plus a 10-instance pigeonhole smoke suite. See the [Phase 4 execution report](docs/experiments/phase-4-results-2026-12-02.md) for outcome counts, runtime summaries, UNKNOWN handling, artifact provenance, and limitations.

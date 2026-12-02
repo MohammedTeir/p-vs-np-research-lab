@@ -1,0 +1,83 @@
+# Phase 4 — Benchmark Execution Report (2026-12-02)
+
+## Execution provenance
+
+- Repository: `MohammedTeir/p-vs-np-research-lab`
+- Branch: `phase-4-benchmarking`
+- Source commit: `5f37f3434fc2ce00e7d414c03100b3125060446e`
+- Benchmark workflow run: [#46934273072](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273072) — success
+- CI run: [#46934273067](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273067) — success
+- Environment for both benchmark families: GitHub-hosted Linux x86_64, Python 3.12.16
+- Configuration: variables 20, 40, 60, 80, 100; ratios 3.00, 4.00, 4.26, 5.00; 10 independent formulas per cell; base seed 20261202; decision budget 2,000.
+
+**Matrix count correction:** the configured dimensions produce 5 × 4 × 10 = 200 formulas per family, hence **400 total formulas**, not 800. Earlier planning text incorrectly stated 400 per family; the protocol and phase record have been corrected.
+
+## Outcome audit
+
+| Family | Formulas | SAT | UNSAT | UNKNOWN | SAT models verified |
+|---|---:|---:|---:|---:|---:|
+| Random 3-SAT | 200 | 129 | 69 | 2 | 129/129 |
+| Planted 3-SAT | 200 | 200 | 0 | 0 | 200/200 |
+| **Total** | **400** | **329** | **69** | **2** | **329/329** |
+
+- Each family has exactly 10 rows in each of its 20 size/ratio cells.
+- All 200 formula SHA-256 values are unique within the random artifact, and all 200 are unique within the planted artifact.
+- No invalid SAT assignment was observed.
+- Both random-family UNKNOWN outcomes occurred at 100 variables, at ratios 4.00 and 4.26. Each reached the 2,000-decision budget. They remain UNKNOWN and are not counted as UNSAT.
+- The planted family is satisfiable by construction. Its 200 SAT outcomes are a generator/solver correctness check, not an estimate of the natural SAT rate for unconstrained random formulas.
+
+## Runtime summaries
+
+These are descriptive summaries over the 200 per-family observations on one hosted Linux environment. They pool different formula sizes and ratios and therefore must not be interpreted as a controlled cross-family performance comparison.
+
+| Family | Median runtime | P90 runtime | Median decisions | Median propagations |
+|---|---:|---:|---:|---:|
+| Random 3-SAT | 16.146 ms | 694.409 ms | 22 | 437.5 |
+| Planted 3-SAT | 9.482 ms | 284.211 ms | 13.5 | 197.5 |
+
+Median runtime by cell (milliseconds):
+
+| Variables | Random r=3.00 | Random r=4.00 | Random r=4.26 | Random r=5.00 | Planted r=3.00 | Planted r=4.00 | Planted r=4.26 | Planted r=5.00 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 0.63 | 1.71 | 1.50 | 1.90 | 0.71 | 0.95 | 1.01 | 0.97 |
+| 40 | 2.10 | 11.52 | 16.28 | 15.60 | 1.96 | 6.63 | 3.28 | 7.11 |
+| 60 | 4.29 | 29.92 | 94.46 | 67.24 | 3.78 | 13.56 | 21.69 | 42.43 |
+| 80 | 6.23 | 152.50 | 249.60 | 273.69 | 5.71 | 59.31 | 172.40 | 154.57 |
+| 100 | 11.08 | 158.90 | 1455.26 | 1264.44 | 8.72 | 102.89 | 277.67 | 395.34 |
+
+The random family shows substantially higher observed medians in several larger, denser cells, but each cell has only 10 formulas and the generator distributions differ. This is a descriptive pattern for this sample, not a general hardness law or a proof about the 4.26 ratio.
+
+The per-cell summary CSVs include percentile-bootstrap 95% confidence intervals for medians, using 2,000 formula-level resamples. With 10 observations per cell, intervals can be broad; they do not account for machine-to-machine variation, generator bias, or solver implementation bias.
+
+## Structured pigeonhole smoke suite
+
+The CI artifact `phase-4-pigeonhole-smoke` from run [#46934273067](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273067) contains 10 instances:
+
+- Five `p` pigeons / `p−1` holes cases returned UNSAT.
+- Five `p` pigeons / `p` holes controls returned SAT.
+- All five SAT models passed independent verification.
+- No UNKNOWN outcome occurred; the largest tested UNSAT case (6 pigeons, 5 holes) took about 48.45 ms on this runner.
+
+This is a smoke suite over small structured instances, not a scaling study. Pigeonhole results are kept separate from random/planted 3-SAT.
+
+## CI validation
+
+Run [#46934273067](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273067) passed:
+- Python test suite.
+- C++ Release build and tests on Ubuntu.
+- C++ Release build and tests on macOS.
+- Structured pigeonhole smoke benchmark.
+
+The random/planted benchmark workflow passed both family jobs and uploaded separate raw CSV, summary CSV, and metadata JSON artifacts:
+- [Random artifact](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273072)
+- [Planted artifact](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273072)
+
+## Remaining work and limitations
+
+1. Repeat the same benchmark protocol on a genuinely different machine/environment and retain separate metadata; do not pool runtimes across environments without stratification.
+2. Consider more independent formulas per cell before drawing stable distributional conclusions.
+3. Extend the solver/configuration comparison only after preserving identical formulas and validating equivalent outcomes.
+4. Keep UNKNOWN, timeouts, and infrastructure failures distinct from UNSAT.
+5. Do not infer worst-case complexity, prove P ≠ NP, or claim that P = NP from these finite experiments.
+
+The current evidence is a reproducible empirical characterization of one implementation, corpus configuration, decision budget, and hosted Linux runner.

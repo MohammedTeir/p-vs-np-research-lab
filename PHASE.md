@@ -126,7 +126,7 @@ Build a reproducible benchmark harness for controlled comparisons across SAT ins
 - Added a manually dispatched GitHub Actions workflow with separate random and planted jobs.
 - Each job runs the existing pytest suite, executes the configured independent-instance matrix, and uploads raw CSV, summary CSV, and environment metadata.
 - Added Phase 4 documentation to README.
-- Default experiment design: 2 families × 5 sizes × 4 ratios × 10 independent instances = 400 instances per family, 800 total.
+- Default experiment design: 2 families × 5 sizes × 4 ratios × 10 independent instances = 200 instances per family, 400 total.
 
 ## Current limitations
 - The first increment reuses the existing Python DPLL experiment engine.
@@ -137,3 +137,16 @@ Build a reproducible benchmark harness for controlled comparisons across SAT ins
 
 ## Scientific interpretation
 Random and planted distributions must be analyzed separately. UNKNOWN, timeout, and process failure must never be counted as UNSAT. Runtime and work counters characterize only the tested solver, generated corpus, configuration, and execution environment. These experiments do not prove or resolve P versus NP.
+
+
+## Phase 4 — first full benchmark execution
+
+The default random/planted matrix completed successfully in GitHub Actions run [#46934273072](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273072), source commit `5f37f3434fc2ce00e7d414c03100b3125060446e`. The matrix contains **200 random + 200 planted = 400 formulas**, not 800: 5 variable counts × 4 ratios × 10 independent formulas per cell.
+
+- Random 3-SAT: 129 SAT, 69 UNSAT, 2 UNKNOWN. All 129 SAT assignments passed independent verification. Both UNKNOWN cases were at 100 variables (ratios 4.00 and 4.26) and reached the 2,000-decision budget.
+- Planted 3-SAT: 200 SAT, 0 UNSAT, 0 UNKNOWN. All 200 SAT assignments passed independent verification; satisfiability is expected because this family is planted by construction.
+- All 400 canonical formula hashes were unique within their respective family artifacts (200/200 each).
+- The structured pigeonhole smoke suite completed 10/10 expected classifications (five UNSAT p/(p−1) cases and five SAT p/p controls); all SAT models were verified. See the Phase 4 results report.
+- CI passed Python tests and C++ build/test jobs on Ubuntu and macOS in run [#46934273067](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273067).
+
+The results characterize this solver, generator implementation, finite corpus, decision budget, and hosted Linux environment only. Cross-machine benchmark repetitions remain outstanding. These results do not establish a general SAT phase-transition threshold, asymptotic complexity, or a resolution of P versus NP.

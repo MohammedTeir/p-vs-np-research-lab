@@ -12,7 +12,7 @@ Characterize the behavior of the current Python DPLL reference solver across ind
 - Decision budget: 2,000 per solve.
 - One solve per generated formula. Independent formulas, not repeated timings of one formula, are the statistical sampling unit.
 
-This produces 400 instances per family and 800 total. The 4.26 ratio is a reference point commonly studied for random 3-SAT; it is not a universal threshold and must not be interpreted as one.
+This produces 200 instances per family and 400 total (5 variable counts × 4 ratios × 10 independent formulas). The 4.26 ratio is a reference point commonly studied for random 3-SAT; it is not a universal threshold and must not be interpreted as one.
 
 ## Reproduction
 
