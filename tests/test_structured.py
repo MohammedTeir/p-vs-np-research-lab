@@ -1,4 +1,5 @@
 import csv
+import json
 import pytest
 
 from pnp_lab.structured import (
@@ -60,3 +61,34 @@ def test_pigeonhole_csv_schema(tmp_path):
 def test_pigeonhole_runner_rejects_invalid_dimensions_and_budget(args):
     with pytest.raises(ValueError):
         run_pigeonhole_benchmarks(*args)
+
+
+def test_pigeonhole_cli_writes_raw_summary_and_metadata(tmp_path, monkeypatch):
+    from pnp_lab.cli import main
+
+    raw = tmp_path / "raw.csv"
+    summary = tmp_path / "summary.csv"
+    metadata = tmp_path / "metadata.json"
+    monkeypatch.setattr("sys.argv", [
+        "pnp-lab", "pigeonhole-benchmark",
+        "--pigeons", "2",
+        "--hole-offsets", "-1,0",
+        "--max-decisions", "1000",
+        "--out", str(raw),
+        "--summary-out", str(summary),
+        "--metadata-out", str(metadata),
+    ])
+
+    main()
+
+    with raw.open(newline="", encoding="utf-8") as stream:
+        raw_rows = list(csv.DictReader(stream))
+    with summary.open(newline="", encoding="utf-8") as stream:
+        summary_rows = list(csv.DictReader(stream))
+    metadata_doc = json.loads(metadata.read_text(encoding="utf-8"))
+
+    assert [row["status"] for row in raw_rows] == ["UNSAT", "SAT"]
+    assert len(summary_rows) == 2
+    assert metadata_doc["family"] == "pigeonhole"
+    assert metadata_doc["max_decisions"] == 1000
+    assert metadata_doc["source_commit"] is None or isinstance(metadata_doc["source_commit"], str)
