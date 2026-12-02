@@ -27,7 +27,7 @@ pnp-lab experiment --vars 20,40,60,80,100 --ratios 3.0,4.0,4.26,5.0 \
 For a quick smoke test, use `--vars 20,40 --ratios 3.0,4.26 --seeds-per-group 2`.
 
 ## Required records
-Preserve the raw per-instance CSV. Each row retains family, variable count, clause count, ratio, k, instance index, deterministic seed, solver status, runtime, decisions, propagations, and SAT-model verification. Preserve the summary CSV alongside it; never replace raw observations with aggregate tables.
+Preserve the raw per-instance CSV. Each row retains family, variable count, clause count, ratio, k, instance index, deterministic seed, SHA-256 of a canonical DIMACS serialization of the exact generated formula, solver status, runtime, decisions, propagations, and SAT-model verification. Preserve the summary CSV alongside it; never replace raw observations with aggregate tables.
 
 The workflow artifact also records source commit, Python version, operating system, runner image, UTC execution time, and all experiment parameters. If a run is repeated on another machine, treat it as a separate environment rather than pooling raw runtimes without qualification.
 
