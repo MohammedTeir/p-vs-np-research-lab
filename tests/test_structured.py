@@ -72,7 +72,7 @@ def test_pigeonhole_cli_writes_raw_summary_and_metadata(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", [
         "pnp-lab", "pigeonhole-benchmark",
         "--pigeons", "2",
-        "--hole-offsets", "-1,0",
+        "--hole-offsets=-1,0",
         "--max-decisions", "1000",
         "--out", str(raw),
         "--summary-out", str(summary),
