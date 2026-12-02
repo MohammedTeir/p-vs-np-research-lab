@@ -1,106 +1,23 @@
-# Phase 3 — C++ optimization
+# Phase 4 — Benchmarking
 
 ## Objective
-Port the validated solver design to C++20 and optimize it without changing semantics.
+Build a reproducible benchmark harness for controlled comparisons across SAT instance families and solver configurations.
 
 ## Planned deliverables
-- C++20 solver matching the Python reference API semantics.
-- Compact literal and clause representation.
-- Efficient assignment trail and rollback.
-- Watched-literal propagation, introduced behind tests.
-- Profiling counters for decisions, propagations, conflicts, and backtracks.
-- Cross-language DIMACS compatibility tests.
+- Benchmark runner for solver and generator configurations.
+- Instance suites: random k-SAT, planted k-SAT, and structured families.
+- Per-run CSV results plus machine/configuration metadata.
+- Deterministic seeds, explicit decision budgets, and preserved UNKNOWN outcomes.
+- Runtime, decisions, propagations, conflicts, and memory metrics where available.
+- Aggregation protocol and reproducible experiment artifacts.
 
 ## Acceptance criteria
-- Python and C++ agree on SAT/UNSAT for a shared corpus.
-- Every SAT model passes the independent verifier.
-- Sanitizer-enabled CI or documented sanitizer runs.
-- Performance comparisons use identical input instances and configurations.
-- Optimizations are justified by profiling, not intuition alone.
+- Every result is traceable to its family, size, ratio, seed, and exact configuration.
+- Timeout, crash, SAT, UNSAT, and UNKNOWN are never conflated.
+- Repeated runs and machine metadata are recorded.
+- Comparisons use identical instance sets and solver settings.
+- A clean checkout can reproduce a documented sample benchmark.
+- Conclusions are limited to the measured corpus and environment.
 
-## Implementation sequence
-1. Establish a correct C++20 DPLL baseline with deterministic branching and explicit result states.
-2. Add independent C++ correctness tests and DIMACS solving.
-3. Add profiling counters and cross-language corpus checks.
-4. Introduce watched literals and trail-based rollback as separately validated optimizations.
-5. Compare baseline and optimized implementations on identical seeded instances.
-
-## Current implementation
-
-The current C++ solver uses two watched literals per non-unit clause. When a watched literal becomes false, propagation either moves that watch to a non-false literal, forces the other watched literal, or reports a conflict. Unit clauses are enqueued at initialization.
-
-Assignments are stored in a single trail. Decision frames record trail boundaries, and backtracking unassigns only trail entries after the relevant boundary. Watch positions are intentionally not rolled back: moving watches to literals that remain non-false is valid across backtracking.
-
-Pure-literal elimination remains optional and is performed at propagation fixed points. Branch selection is still deterministic occurrence-based scoring; this phase has not yet introduced VSIDS, clause learning, restarts, or non-chronological backtracking.
-
-### Added correctness coverage
-- Exhaustive 256-formula corpus over two variables against a brute-force oracle.
-- 500 seeded random 3-SAT instances over five variables against a brute-force oracle (deterministic shuffled variable order).
-- 3,000-variable implication chain to exercise iterative propagation without recursion.
-- Empty CNF, empty clause, decision-budget, literal validation, and independent model verification.
-
-### Performance status
-
-Reproducible baseline-versus-optimized benchmarks are now available. The latest Linux run (78 seeded random/planted 3-SAT instances, with repeated trials) reports a 2.649x median per-instance speedup. This is an empirical result for the tested corpus and hosted runner, not a universal performance guarantee.
-
-The scratch-buffer follow-up reduced the optimized solver's median ordinary requested allocation bytes by 59.6% and median allocation calls by 61.9% versus the immediately preceding implementation. The optimized solver still has a higher median allocation-call count than the baseline. Process peak RSS remains slightly higher for optimized in the median (+88 KiB paired difference in the latest run); no reduction in peak memory has been demonstrated.
-
-See `docs/experiments/phase-3-allocation-run-006.md` for methodology, raw comparisons, and limitations.
-
-### Latest validation status
-
-Latest CI run [#46714532427](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46714532427), attempt 3, completed successfully:
-- Python test suite passed.
-- C++ Release configure, build, CTest, timing benchmark, and allocation benchmark passed on Ubuntu and macOS.
-- Linux isolated peak-RSS benchmark passed.
-- Linux AddressSanitizer and UndefinedBehaviorSanitizer build/tests passed.
-- The 208-formula Python/C++ parity test and all seven DIMACS CLI integration cases passed as part of CTest.
-
-The memory benchmark and sanitizer steps are Linux-only in the current workflow; they were not run on macOS.
-
-### Latest test additions
-
-The C++ test suite now includes explicit repeated-literal, tautology, contradictory-unit, and pure-literal-elimination parity cases.
-
-DIMACS CLI integration tests are registered with CTest for multiline clauses, multiple clauses on one line, empty clauses, malformed headers, clause-count mismatches, out-of-range literals, and unterminated clauses.
-
-A Python/C++ parity test now runs 208 fixed and seeded formulas through both implementations. It compares SAT/UNSAT outcomes and independently verifies every returned SAT model. This test is part of CTest and requires the Python 3 interpreter at configure time when BUILD_TESTING is enabled.
-
-### Acceptance status
-
-The Phase 3 automated acceptance checks are complete for the current PR head: correctness, cross-language parity, DIMACS CLI integration, Ubuntu/macOS builds and tests, Linux sanitizers, and the configured benchmark jobs all passed in CI run #46714532427.
-
-Keep performance claims scoped to the tested corpus and runner. These experiments do not prove P versus NP or establish a general complexity-theoretic result.
-
-## Benchmark run 001
-
-A controlled initial comparison is now implemented in `pnp_benchmark`. It preserves the pre-optimization solver as a benchmark-only reference and compares it against the watched-literal/trail solver on identical seeded random 3-SAT inputs.
-
-Run 001 covered 27 instances (40, 60, and 80 variables; clause ratios 3.00, 4.26, and 5.00; three fixed seeds). All statuses matched (9 SAT, 18 UNSAT), and all SAT models passed the independent verifier. Median per-instance speedup was 2.97x; the range was 0.81x–4.29x. See `docs/experiments/phase-3-benchmark-run-001.md` and its raw CSV for the full method and limitations. These are preliminary single-run measurements on one hosted CI runner, not a universal performance claim.
-
-
-## Benchmark run 002 — repeated trials and planted instances
-
-The benchmark now performs one discarded warm-up and five timed trials per solver for each instance, alternating execution order. It reports median, minimum, and maximum timings. A deterministic planted-satisfiable 3-SAT generator was added alongside the existing random generator.
-
-Run 002 covered 54 instances (27 random and 27 planted; 40/60/80 variables; ratios 3.00/4.26/5.00; three seeds). Both implementations agreed on all 54 definitive outcomes: 36 SAT and 18 UNSAT, with no UNKNOWN results. All 36 SAT assignments passed independent verification. The median of per-instance median-speedup ratios was 2.64x; random-family median speedup was 2.92x and planted-family median speedup was 1.70x. Per-instance speedups ranged from 1.08x to 4.15x. See `docs/experiments/phase-3-benchmark-run-002.md`; the raw CSV is retained as the CI artifact for run [#46698076319](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46698076319).
-
-These are measurements from one hosted runner and generated instances up to 80 variables. Larger instances, memory profiling, and cross-machine repetitions remain outstanding; no universal performance claim is made.
-
-
-## Benchmark run 003 — larger formulas and solver-work counters
-
-Run 003 extends the repeated-trial suite to 100 and 120 variables. It includes 78 instances: 39 random and 39 planted 3-SAT. Sizes 40/60/80 use ratios 3.00/4.26/5.00; sizes 100/120 use ratios 3.00/4.26. Seeds are 101/202/303. Each solver receives a 1,500-decision budget; five trials are used through 80 variables and three trials for 100/120 variables, with one warm-up and alternating execution order. The CSV now includes decisions, propagations, conflicts, and backtracks.
-
-Status pairs matched for all instances: 58 SAT/SAT, 18 UNSAT/UNSAT, and 2 UNKNOWN/UNKNOWN. All SAT models passed independent verification. Median per-instance speedup was 2.52x overall (random 2.93x; planted 1.80x). The two UNKNOWN results occurred at 120 variables and ratio 4.26, where both solvers exhausted the decision budget. Across the 100/120-variable subset, median speedup was 2.04x.
-
-Report: `docs/experiments/phase-3-benchmark-run-003.md`. Raw CSV: CI artifact [run #46700004224](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46700004224). These measurements use one hosted runner; peak memory and cross-machine comparisons remain outstanding.
-
-
-## Memory profile run 004 — isolated process RSS
-
-Added a Linux-only `pnp_memory_benchmark` harness. Each baseline/optimized measurement runs in a fresh exec'd child process; the parent collects peak RSS with `wait4`. Run 004 measured 78 instances with three fresh-process repetitions per solver and instance. Median process peak RSS was 3,788 KiB for baseline and 3,878 KiB for optimized; median paired difference was +56 KiB (optimized higher). Optimized RSS was higher in 51 cases, lower in 23, and equal in 4. These values include executable/runtime and formula-generation/storage overhead; they do not isolate solver allocations. The result does not demonstrate a memory reduction, and the small difference is not sufficient to claim a stable regression.
-
-Report: `docs/experiments/phase-3-memory-run-004.md`. Raw CSV: CI artifact [run #46700768263](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46700768263).
-
-An earlier in-process RSS attempt was discarded because the inherited parent/harness footprint dominated the measurement and produced identical baseline/optimized values. It is not used as evidence.
+## Current status
+The existing experiment engine supports random and planted k-SAT matrices, deterministic per-instance seeds, independent SAT-model verification, raw CSV output, and grouped median/P90 summaries. Phase 4 will harden reproducibility and broaden the experiment protocol before adding further instance families.
