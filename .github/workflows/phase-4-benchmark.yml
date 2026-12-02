@@ -110,6 +110,7 @@ jobs:
       - name: Capture execution metadata
         env:
           FAMILY: ${{ matrix.family }}
+          RUNNER_LABEL: ${{ matrix.runner }}
           SIZES: ${{ inputs.sizes || '20,40,60,80,100' }}
           RATIOS: ${{ inputs.ratios || '3.0,4.0,4.26,5.0' }}
           SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '10' }}
