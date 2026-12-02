@@ -1,6 +1,8 @@
 name: Phase 4 Benchmark
 
 on:
+  push:
+    branches: [phase-4-benchmarking]
   workflow_dispatch:
     inputs:
       sizes:
@@ -59,11 +61,11 @@ jobs:
       - name: Validate inputs and run independent-instance matrix
         env:
           FAMILY: ${{ matrix.family }}
-          SIZES: ${{ inputs.sizes }}
-          RATIOS: ${{ inputs.ratios }}
-          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
-          BASE_SEED: ${{ inputs.base_seed }}
-          MAX_DECISIONS: ${{ inputs.max_decisions }}
+          SIZES: ${{ inputs.sizes || '20,40,60,80,100' }}
+          RATIOS: ${{ inputs.ratios || '3.0,4.0,4.26,5.0' }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '10' }}
+          BASE_SEED: ${{ inputs.base_seed || '20261202' }}
+          MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
         run: |
           mkdir -p benchmark-results
           python - <<'PY'
