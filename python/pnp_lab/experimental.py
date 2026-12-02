@@ -4,7 +4,7 @@ from pathlib import Path
 from statistics import median
 from .benchmark import run_benchmarks
 
-EXPERIMENT_FIELDS=("family","variables","clauses","ratio","k","instance_index","seed","status","runtime_ms","decisions","propagations","model_verified")
+EXPERIMENT_FIELDS=("family","variables","clauses","ratio","k","instance_index","seed","formula_sha256","status","runtime_ms","decisions","propagations","model_verified")
 SUMMARY_FIELDS=("family","variables","ratio","instances","sat","unsat","unknown","sat_rate","median_runtime_ms","p90_runtime_ms","median_decisions","p90_decisions","median_propagations","p90_propagations")
 
 def parse_ratios(value):
@@ -34,7 +34,7 @@ def run_experiment_matrix(sizes,ratios,seeds_per_group=10,base_seed=42,k=3,famil
         for ii in range(1,seeds_per_group+1):
          seed=base_seed+fi*10_000_019+si*1_000_003+ri*100_003+ii
          result=run_benchmarks([n],ratio=ratio,k=k,seed=seed,family=family,repeats=1,max_decisions=max_decisions)[0]
-         rows.append({"family":family,"variables":n,"clauses":round(n*ratio),"ratio":f"{ratio:.4f}","k":k,"instance_index":ii,"seed":seed,"status":result["status"],"runtime_ms":result["runtime_ms"],"decisions":result["decisions"],"propagations":result["propagations"],"model_verified":result["model_verified"]})
+         rows.append({"family":family,"variables":n,"clauses":round(n*ratio),"ratio":f"{ratio:.4f}","k":k,"instance_index":ii,"seed":seed,"formula_sha256":result["formula_sha256"],"status":result["status"],"runtime_ms":result["runtime_ms"],"decisions":result["decisions"],"propagations":result["propagations"],"model_verified":result["model_verified"]})
     return rows
 
 def summarize_experiments(rows):
