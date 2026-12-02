@@ -5,6 +5,9 @@ from .verifier import verify_assignment, parse_signed_assignment
 from .solver import solve
 from .benchmark import parse_sizes, run_benchmarks, write_csv
 from .experimental import EXPERIMENT_FIELDS, SUMMARY_FIELDS, parse_ratios, run_experiment_matrix, summarize_experiments, write_experiment_csv
+from .structured import STRUCTURED_FIELDS, run_pigeonhole_benchmarks, summarize_pigeonhole, write_structured_csv
+import json
+import subprocess
 
 
 def main():
@@ -44,6 +47,13 @@ def main():
     exp.add_argument("--max-decisions", type=int, default=2000)
     exp.add_argument("--out", required=True)
     exp.add_argument("--summary-out", required=True)
+    structured = sub.add_parser("pigeonhole-benchmark")
+    structured.add_argument("--pigeons", required=True, help="comma-separated positive pigeon counts")
+    structured.add_argument("--hole-offsets", default="-1,0", help="comma-separated offsets added to each pigeon count")
+    structured.add_argument("--max-decisions", type=int, default=100000)
+    structured.add_argument("--out", required=True)
+    structured.add_argument("--summary-out", required=True)
+    structured.add_argument("--metadata-out", required=True)
     args = parser.parse_args()
 
     if args.command == "generate":
