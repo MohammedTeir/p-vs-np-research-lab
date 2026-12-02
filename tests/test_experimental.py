@@ -28,3 +28,29 @@ def test_csv_outputs(tmp_path):
 def test_invalid_parameters():
     with pytest.raises(ValueError): run_experiment_matrix([3],[2.0],k=4)
     with pytest.raises(ValueError): run_experiment_matrix([3],[2.0],seeds_per_group=0)
+
+
+def test_seed_schedule_and_solver_outcomes_are_reproducible():
+    kwargs = dict(
+        sizes=[8, 10],
+        ratios=[2.0, 3.0],
+        seeds_per_group=2,
+        base_seed=20261202,
+        families=("random", "planted"),
+        max_decisions=100,
+    )
+    first = run_experiment_matrix(**kwargs)
+    second = run_experiment_matrix(**kwargs)
+
+    def stable_fields(rows):
+        return [
+            (
+                row["family"], row["variables"], row["ratio"], row["instance_index"],
+                row["seed"], row["status"], row["decisions"],
+                row["propagations"], row["model_verified"],
+            )
+            for row in rows
+        ]
+
+    assert stable_fields(first) == stable_fields(second)
+    assert len({row["seed"] for row in first}) == len(first)
