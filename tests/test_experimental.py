@@ -15,7 +15,7 @@ def test_summary_counts_unknown_and_quantiles():
     rows=[{"family":"random","variables":10,"ratio":"4.2600","status":s,"runtime_ms":t,"decisions":d,"propagations":p} for s,t,d,p in [("SAT","1",2,4),("UNKNOWN","3",8,12),("UNSAT","2",4,8)]]
     item=summarize_experiments(rows)[0]
     assert (item["sat"],item["unsat"],item["unknown"])==(1,1,1)
-    assert item["median_runtime_ms"]=="2.000000" and item["sat_rate"]=="0.3333"
+    assert item["median_runtime_ms"]=="2.000000" and item["sat_return_rate"]=="0.3333"
     assert float(item["p90_decisions"])>4
 
 def test_csv_outputs(tmp_path):
