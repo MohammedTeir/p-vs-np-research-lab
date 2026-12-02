@@ -1,0 +1,56 @@
+# Phase 4 — Benchmark Protocol
+
+## Research objective
+Characterize the behavior of the current Python DPLL reference solver across independently generated random and planted 3-SAT instances. The protocol is designed to make each observation traceable and repeatable. It is not a complexity proof and does not establish a general SAT phase-transition result.
+
+## Default matrix
+- Families: random 3-SAT and planted 3-SAT, analyzed separately.
+- Variable counts: 20, 40, 60, 80, 100.
+- Clause/variable ratios: 3.00, 4.00, 4.26, 5.00.
+- Independent instances per family/size/ratio cell: 10.
+- Base seed: 20261202.
+- Decision budget: 2,000 per solve.
+- One solve per generated formula. Independent formulas, not repeated timings of one formula, are the statistical sampling unit.
+
+This produces 400 instances per family and 800 total. The 4.26 ratio is a reference point commonly studied for random 3-SAT; it is not a universal threshold and must not be interpreted as one.
+
+## Reproduction
+
+```bash
+python -m pip install -e ".[dev]"
+pnp-lab experiment --vars 20,40,60,80,100 --ratios 3.0,4.0,4.26,5.0 \
+  --families random,planted --seeds-per-group 10 --base-seed 20261202 \
+  --max-decisions 2000 --out results/phase-4-raw.csv \
+  --summary-out results/phase-4-summary.csv
+```
+
+For a quick smoke test, use `--vars 20,40 --ratios 3.0,4.26 --seeds-per-group 2`.
+
+## Required records
+Preserve the raw per-instance CSV. Each row retains family, variable count, clause count, ratio, k, instance index, deterministic seed, solver status, runtime, decisions, propagations, and SAT-model verification. Preserve the summary CSV alongside it; never replace raw observations with aggregate tables.
+
+The workflow artifact also records source commit, Python version, operating system, runner image, UTC execution time, and all experiment parameters. If a run is repeated on another machine, treat it as a separate environment rather than pooling raw runtimes without qualification.
+
+## Outcome handling
+- SAT: independently verify every returned assignment.
+- UNSAT: retain only when the solver returns a conclusive UNSAT result.
+- UNKNOWN: retain as UNKNOWN when the decision budget is exhausted.
+- Timeout or process failure: record as infrastructure/solver failure, never recode as UNSAT.
+- Planted instances are satisfiable by construction. Their SAT outcomes must not be pooled with random-instance SAT rates.
+
+## Analysis rules
+1. Compare cells only within the same family, variable count, ratio, solver version, and decision budget.
+2. Report SAT, UNSAT, and UNKNOWN counts together. If UNKNOWN exists, SAT count divided by all instances is only the observed SAT-return rate, not a satisfiability-probability estimate.
+3. Report median and P90 runtime and work counters. Preserve per-instance observations for independent review.
+4. Keep random and planted distributions separate.
+5. Runtime is affected by host load and hardware. Work counters are solver-specific and are not direct measures of asymptotic complexity.
+6. Do not infer worst-case complexity, a universal threshold, or P versus NP from this finite generated sample.
+
+## Acceptance checklist
+- [ ] Clean-checkout reproduction succeeds.
+- [ ] Raw and summary CSV artifacts are uploaded and retained.
+- [ ] Environment and parameter metadata are attached to the run.
+- [ ] All SAT models pass the independent verifier.
+- [ ] UNKNOWN counts are retained and reported.
+- [ ] Random and planted results are analyzed separately.
+- [ ] Report includes limitations and exact workflow/source commit.
