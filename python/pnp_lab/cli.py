@@ -5,7 +5,8 @@ from .verifier import verify_assignment, parse_signed_assignment
 from .solver import solve
 from .benchmark import parse_sizes, run_benchmarks, write_csv
 from .experimental import EXPERIMENT_FIELDS, SUMMARY_FIELDS, parse_ratios, run_experiment_matrix, summarize_experiments, write_experiment_csv
-from .structured import STRUCTURED_FIELDS, run_pigeonhole_benchmarks, summarize_pigeonhole, write_structured_csv
+from .structured import STRUCTURED_FIELDS, run_pigeonhole_benchmarks, summarize_pigeonhole, write_structured_csv, structured_metadata
+from pathlib import Path
 import json
 import subprocess
 
@@ -92,6 +93,41 @@ def main():
         print(f"Summary groups: {len(summaries)}")
         print(f"Raw CSV: {args.out}")
         print(f"Summary CSV: {args.summary_out}")
+    elif args.command == "pigeonhole-benchmark":
+        try:
+            pigeon_counts = [int(value.strip()) for value in args.pigeons.split(",") if value.strip()]
+            hole_offsets = [int(value.strip()) for value in args.hole_offsets.split(",") if value.strip()]
+            rows = run_pigeonhole_benchmarks(
+                pigeon_counts,
+                hole_offsets=tuple(hole_offsets),
+                max_decisions=args.max_decisions,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        summaries = summarize_pigeonhole(rows)
+        write_structured_csv(rows, args.out, STRUCTURED_FIELDS)
+        summary_fields = ("family", "pigeons", "holes", "instances", "sat", "unsat", "unknown")
+        write_structured_csv(summaries, args.summary_out, summary_fields)
+        try:
+            source_commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            source_commit = None
+        metadata = structured_metadata(
+            rows, max_decisions=args.max_decisions, source_commit=source_commit,
+        )
+        metadata_path = Path(args.metadata_out)
+        metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        with metadata_path.open("w", encoding="utf-8") as stream:
+            json.dump(metadata, stream, indent=2, sort_keys=True)
+            stream.write("\\n")
+        print(f"Structured instances: {len(rows)}")
+        print(f"Summary groups: {len(summaries)}")
+        print(f"Raw CSV: {args.out}")
+        print(f"Summary CSV: {args.summary_out}")
+        print(f"Metadata JSON: {args.metadata_out}")
     elif args.command == "solve":
         n, clauses = read_dimacs(args.file)
         result = solve(clauses, n, max_decisions=args.max_decisions)
