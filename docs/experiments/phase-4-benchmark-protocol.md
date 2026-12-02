@@ -46,6 +46,13 @@ The workflow artifact also records source commit, Python version, operating syst
 5. Runtime is affected by host load and hardware. Work counters are solver-specific and are not direct measures of asymptotic complexity.
 6. Do not infer worst-case complexity, a universal threshold, or P versus NP from this finite generated sample.
 
+
+## Statistical uncertainty — bootstrap confidence intervals
+
+The summary CSV reports percentile-bootstrap 95% confidence intervals for the median runtime, decisions, and propagations in every family/size/ratio cell. Each interval is computed by resampling the independent formula-level observations with replacement, drawing a bootstrap sample of the same size as the cell, and recalculating its median. The implementation uses 2,000 resamples and a deterministic seed derived from the cell identity and metric, so rerunning the same raw observations produces identical intervals.
+
+The sampling unit is the generated formula, not an individual solver timing. The Phase 4 matrix runs one solve per formula; do not treat repeated measurements of the same formula as independent samples. With only 10 formulas per cell by default, intervals can be coarse and unstable. They quantify sampling uncertainty under the observed generator/cell and do not account for generator misspecification, solver implementation bias, host-to-host variation, or other systematic effects. A narrow interval is not evidence of a general complexity result. For runtime in particular, collect repeated independent runs across machines before making hardware-independent claims.
+
 ## Acceptance checklist
 - [ ] Clean-checkout reproduction succeeds.
 - [ ] Raw and summary CSV artifacts are uploaded and retained.
