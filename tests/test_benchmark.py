@@ -15,6 +15,8 @@ def test_planted_benchmark_is_reproducible_except_runtime():
     first = run_benchmarks([8, 10], ratio=2, k=3, seed=17, repeats=2)
     second = run_benchmarks([8, 10], ratio=2, k=3, seed=17, repeats=2)
     assert len(first) == 4
+    assert all(len(row["formula_sha256"]) == 64 for row in first)
+    assert all(row["formula_sha256"] == row2["formula_sha256"] for row, row2 in zip(first, second))
     for left, right in zip(first, second):
         assert {k: v for k, v in left.items() if k != "runtime_ms"} == {
             k: v for k, v in right.items() if k != "runtime_ms"
