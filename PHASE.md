@@ -49,12 +49,12 @@ See `docs/experiments/phase-3-allocation-run-006.md` for methodology, raw compar
 
 ### Latest validation status
 
-CI run [#46706355183](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46706355183) passed:
-- Python test suite.
-- C++ Release configure, build, and CTest on Ubuntu and macOS.
-- Timing and allocation benchmarks on Ubuntu and macOS.
-- Linux isolated peak-RSS benchmark.
-- Linux AddressSanitizer and UndefinedBehaviorSanitizer build/tests.
+Latest CI run [#46714532427](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46714532427), attempt 3, completed successfully:
+- Python test suite passed.
+- C++ Release configure, build, CTest, timing benchmark, and allocation benchmark passed on Ubuntu and macOS.
+- Linux isolated peak-RSS benchmark passed.
+- Linux AddressSanitizer and UndefinedBehaviorSanitizer build/tests passed.
+- The 208-formula Python/C++ parity test and all seven DIMACS CLI integration cases passed as part of CTest.
 
 The memory benchmark and sanitizer steps are Linux-only in the current workflow; they were not run on macOS.
 
@@ -66,10 +66,11 @@ DIMACS CLI integration tests are registered with CTest for multiline clauses, mu
 
 A Python/C++ parity test now runs 208 fixed and seeded formulas through both implementations. It compares SAT/UNSAT outcomes and independently verifies every returned SAT model. This test is part of CTest and requires the Python 3 interpreter at configure time when BUILD_TESTING is enabled.
 
-### Remaining acceptance work
+### Acceptance status
 
-- Confirm the latest CI run, including the new 208-formula cross-language test, passes on Ubuntu and macOS.
-- Keep performance claims scoped to the tested corpus and runner. Do not claim that P versus NP has been resolved.
+The Phase 3 automated acceptance checks are complete for the current PR head: correctness, cross-language parity, DIMACS CLI integration, Ubuntu/macOS builds and tests, Linux sanitizers, and the configured benchmark jobs all passed in CI run #46714532427.
+
+Keep performance claims scoped to the tested corpus and runner. These experiments do not prove P versus NP or establish a general complexity-theoretic result.
 
 ## Benchmark run 001
 
