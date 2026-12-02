@@ -46,7 +46,7 @@ def test_seed_schedule_and_solver_outcomes_are_reproducible():
         return [
             (
                 row["family"], row["variables"], row["ratio"], row["instance_index"],
-                row["seed"], row["status"], row["decisions"],
+                row["seed"], row["formula_sha256"], row["status"], row["decisions"],
                 row["propagations"], row["model_verified"],
             )
             for row in rows
