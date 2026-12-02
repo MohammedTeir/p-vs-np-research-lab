@@ -60,7 +60,7 @@ jobs:
           subprocess.run([
               "pnp-lab", "pigeonhole-benchmark",
               "--pigeons", ",".join(map(str, pigeons)),
-              "--hole-offsets", ",".join(map(str, offsets)),
+              "--hole-offsets=" + ",".join(map(str, offsets)),
               "--max-decisions", str(budget),
               "--out", "structured-results/pigeonhole-raw.csv",
               "--summary-out", "structured-results/pigeonhole-summary.csv",
