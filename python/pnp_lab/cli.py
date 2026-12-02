@@ -122,7 +122,7 @@ def main():
         metadata_path.parent.mkdir(parents=True, exist_ok=True)
         with metadata_path.open("w", encoding="utf-8") as stream:
             json.dump(metadata, stream, indent=2, sort_keys=True)
-            stream.write("\\n")
+            stream.write("\n")
         print(f"Structured instances: {len(rows)}")
         print(f"Summary groups: {len(summaries)}")
         print(f"Raw CSV: {args.out}")
