@@ -64,8 +64,8 @@ def run_benchmarks(
             clauses = random_k_sat(n_vars, n_clauses, k, instance_seed)
 
         canonical_formula = (
-            f"p cnf {n_vars} {len(clauses)}\\n"
-            + "".join(" ".join(map(str, clause)) + " 0\\n" for clause in clauses)
+            f"p cnf {n_vars} {len(clauses)}\n"
+            + "".join(" ".join(map(str, clause)) + " 0\n" for clause in clauses)
         )
         formula_sha256 = hashlib.sha256(canonical_formula.encode("ascii")).hexdigest()
 
