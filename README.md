@@ -90,3 +90,18 @@ for methodology and interpretation limits.
 The Phase 4 experiment protocol broadens the earlier small benchmark runs into an independently seeded matrix across random and planted 3-SAT families. It preserves raw per-instance observations, grouped median/P90 summaries, explicit UNKNOWN outcomes, and execution metadata.
 
 See [the Phase 4 benchmark protocol](docs/experiments/phase-4-benchmark-protocol.md). The manual [Phase 4 Benchmark workflow](.github/workflows/phase-4-benchmark.yml) uploads separate raw and summary CSV artifacts plus machine/configuration metadata for each family.
+
+
+### Structured pigeonhole benchmark
+
+Run the structured family separately, including UNSAT instances (p pigeons, p−1 holes) and SAT controls (p pigeons, p holes):
+
+```bash
+pnp-lab pigeonhole-benchmark --pigeons 2,3,4,5,6,7,8 \
+  --hole-offsets=-1,0 --max-decisions 100000 \
+  --out results/pigeonhole-raw.csv \
+  --summary-out results/pigeonhole-summary.csv \
+  --metadata-out results/pigeonhole-metadata.json
+```
+
+See the separate [Phase 4 Structured Benchmark workflow](.github/workflows/phase-4-structured-benchmark.yml). Pigeonhole results are not pooled with the random/planted 3-SAT ratio matrix.
