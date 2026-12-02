@@ -5,7 +5,7 @@ from statistics import median
 from .benchmark import run_benchmarks
 
 EXPERIMENT_FIELDS=("family","variables","clauses","ratio","k","instance_index","seed","formula_sha256","status","runtime_ms","decisions","propagations","model_verified")
-SUMMARY_FIELDS=("family","variables","ratio","instances","sat","unsat","unknown","sat_rate","median_runtime_ms","p90_runtime_ms","median_decisions","p90_decisions","median_propagations","p90_propagations")
+SUMMARY_FIELDS=("family","variables","ratio","instances","sat","unsat","unknown","sat_return_rate","median_runtime_ms","p90_runtime_ms","median_decisions","p90_decisions","median_propagations","p90_propagations")
 
 def parse_ratios(value):
     try: values=[float(x.strip()) for x in value.split(",")]
@@ -44,7 +44,7 @@ def summarize_experiments(rows):
     for (family,n,ratio),group in sorted(groups.items()):
         times=[float(x["runtime_ms"]) for x in group]; decisions=[float(x["decisions"]) for x in group]; props=[float(x["propagations"]) for x in group]
         sat=sum(x["status"]=="SAT" for x in group); unsat=sum(x["status"]=="UNSAT" for x in group); unknown=sum(x["status"]=="UNKNOWN" for x in group)
-        out.append({"family":family,"variables":n,"ratio":ratio,"instances":len(group),"sat":sat,"unsat":unsat,"unknown":unknown,"sat_rate":f"{sat/len(group):.4f}","median_runtime_ms":f"{median(times):.6f}","p90_runtime_ms":f"{percentile(times,90):.6f}","median_decisions":f"{median(decisions):.2f}","p90_decisions":f"{percentile(decisions,90):.2f}","median_propagations":f"{median(props):.2f}","p90_propagations":f"{percentile(props,90):.2f}"})
+        out.append({"family":family,"variables":n,"ratio":ratio,"instances":len(group),"sat":sat,"unsat":unsat,"unknown":unknown,"sat_return_rate":f"{sat/len(group):.4f}","median_runtime_ms":f"{median(times):.6f}","p90_runtime_ms":f"{percentile(times,90):.6f}","median_decisions":f"{median(decisions):.2f}","p90_decisions":f"{percentile(decisions,90):.2f}","median_propagations":f"{median(props):.2f}","p90_propagations":f"{percentile(props,90):.2f}"})
     return out
 
 def write_experiment_csv(rows,path,fields):
