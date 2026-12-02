@@ -56,19 +56,52 @@ jobs:
       - name: Validate implementation
         run: pytest -q
 
-      - name: Run independent-instance matrix
-        shell: bash
+      - name: Validate inputs and run independent-instance matrix
+        env:
+          FAMILY: ${{ matrix.family }}
+          SIZES: ${{ inputs.sizes }}
+          RATIOS: ${{ inputs.ratios }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
+          BASE_SEED: ${{ inputs.base_seed }}
+          MAX_DECISIONS: ${{ inputs.max_decisions }}
         run: |
           mkdir -p benchmark-results
-          pnp-lab experiment \
-            --vars "${{ inputs.sizes }}" \
-            --ratios "${{ inputs.ratios }}" \
-            --families "${{ matrix.family }}" \
-            --seeds-per-group "${{ inputs.seeds_per_group }}" \
-            --base-seed "${{ inputs.base_seed }}" \
-            --max-decisions "${{ inputs.max_decisions }}" \
-            --out "benchmark-results/phase-4-${{ matrix.family }}-raw.csv" \
-            --summary-out "benchmark-results/phase-4-${{ matrix.family }}-summary.csv"
+          python - <<'PY'
+          import os
+          import subprocess
+          from pnp_lab.benchmark import parse_sizes
+          from pnp_lab.experimental import parse_ratios
+
+          sizes = parse_sizes(os.environ["SIZES"])
+          ratios = parse_ratios(os.environ["RATIOS"])
+          seeds = int(os.environ["SEEDS_PER_GROUP"])
+          base_seed = int(os.environ["BASE_SEED"])
+          max_decisions = int(os.environ["MAX_DECISIONS"])
+          family = os.environ["FAMILY"]
+
+          if family not in {"random", "planted"}:
+              raise SystemExit("invalid family")
+          if any(n > 500 for n in sizes):
+              raise SystemExit("variable counts above 500 are not allowed in this workflow")
+          if seeds < 1 or seeds > 100:
+              raise SystemExit("seeds_per_group must be between 1 and 100")
+          if len(sizes) * len(ratios) * seeds > 1000:
+              raise SystemExit("matrix exceeds 1,000 instances per family")
+          if max_decisions < 0 or max_decisions > 100000:
+              raise SystemExit("max_decisions must be between 0 and 100000")
+
+          subprocess.run([
+              "pnp-lab", "experiment",
+              "--vars", ",".join(map(str, sizes)),
+              "--ratios", ",".join(map(str, ratios)),
+              "--families", family,
+              "--seeds-per-group", str(seeds),
+              "--base-seed", str(base_seed),
+              "--max-decisions", str(max_decisions),
+              "--out", f"benchmark-results/phase-4-{family}-raw.csv",
+              "--summary-out", f"benchmark-results/phase-4-{family}-summary.csv",
+          ], check=True)
+          PY
 
       - name: Capture execution metadata
         env:
@@ -78,6 +111,9 @@ jobs:
           SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
           BASE_SEED: ${{ inputs.base_seed }}
           MAX_DECISIONS: ${{ inputs.max_decisions }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
         run: |
           python - <<'PY'
           import json, os, platform, subprocess, sys
@@ -93,6 +129,9 @@ jobs:
               "source_commit": subprocess.check_output(
                   ["git", "rev-parse", "HEAD"], text=True
               ).strip(),
+              "workflow_ref": os.environ["WORKFLOW_REF"],
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": int(os.environ["RUN_ATTEMPT"]),
               "python": sys.version,
               "platform": platform.platform(),
               "machine": platform.machine(),
