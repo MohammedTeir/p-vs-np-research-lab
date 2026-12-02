@@ -130,7 +130,7 @@ Build a reproducible benchmark harness for controlled comparisons across SAT ins
 
 ## Current limitations
 - The first increment reuses the existing Python DPLL experiment engine.
-- Added a deterministic pigeonhole-principle CNF generator and SAT/UNSAT correctness tests. It is currently a generator-level structured suite; a dedicated structured benchmark runner and artifact workflow remain outstanding.
+- Added a deterministic pigeonhole-principle CNF generator, a dedicated structured benchmark runner and CLI, CSV summaries, canonical formula hashes, independent SAT-model verification, and a separate manual GitHub Actions artifact workflow. The default dimensions include both UNSAT cases (p pigeons, p−1 holes) and SAT controls (p pigeons, p holes).
 - Cross-machine comparisons are not implemented yet.
 - Added deterministic percentile-bootstrap 95% confidence intervals for cell medians (runtime, decisions, propagations), using formula-level resampling and 2,000 resamples. These intervals describe within-cell sampling uncertainty only; they do not capture cross-machine variation or systematic generator/solver bias.
 - The manual workflow_dispatch workflow becomes runnable from the Actions UI after the workflow is present on the repository's default branch. The PR CI validates code and tests but does not execute this manual workflow.
