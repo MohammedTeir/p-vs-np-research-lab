@@ -34,8 +34,8 @@ permissions:
 
 jobs:
   scaling:
-    name: "Phase 5 — \${{ matrix.family }} (\${{ matrix.runner }})"
-    runs-on: \${{ matrix.runner }}
+    name: "Phase 5 — ${{ matrix.family }} (${{ matrix.runner }})"
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -53,12 +53,12 @@ jobs:
         run: pytest -q
       - name: Validate inputs, run experiment, and analyze scaling
         env:
-          FAMILY: \${{ matrix.family }}
-          SIZES: \${{ inputs.sizes }}
-          RATIOS: \${{ inputs.ratios }}
-          SEEDS_PER_GROUP: \${{ inputs.seeds_per_group }}
-          BASE_SEED: \${{ inputs.base_seed }}
-          MAX_DECISIONS: \${{ inputs.max_decisions }}
+          FAMILY: ${{ matrix.family }}
+          SIZES: ${{ inputs.sizes }}
+          RATIOS: ${{ inputs.ratios }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
+          BASE_SEED: ${{ inputs.base_seed }}
+          MAX_DECISIONS: ${{ inputs.max_decisions }}
         run: |
           python - <<'PY'
           import os
@@ -108,16 +108,16 @@ jobs:
           PY
       - name: Capture run metadata
         env:
-          FAMILY: \${{ matrix.family }}
-          RUNNER_LABEL: \${{ matrix.runner }}
-          RUN_ID: \${{ github.run_id }}
-          RUN_ATTEMPT: \${{ github.run_attempt }}
-          WORKFLOW_REF: \${{ github.workflow_ref }}
-          SIZES: \${{ inputs.sizes }}
-          RATIOS: \${{ inputs.ratios }}
-          SEEDS_PER_GROUP: \${{ inputs.seeds_per_group }}
-          BASE_SEED: \${{ inputs.base_seed }}
-          MAX_DECISIONS: \${{ inputs.max_decisions }}
+          FAMILY: ${{ matrix.family }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          SIZES: ${{ inputs.sizes }}
+          RATIOS: ${{ inputs.ratios }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
+          BASE_SEED: ${{ inputs.base_seed }}
+          MAX_DECISIONS: ${{ inputs.max_decisions }}
         run: |
           python - <<'PY'
           import json, os, platform, subprocess, sys
@@ -147,7 +147,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: phase-5-\${{ matrix.family }}-\${{ matrix.runner }}-\${{ github.run_id }}
+          name: phase-5-${{ matrix.family }}-${{ matrix.runner }}-${{ github.run_id }}
           path: phase5-results/*
           if-no-files-found: error
           retention-days: 90
