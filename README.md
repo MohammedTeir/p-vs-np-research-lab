@@ -114,7 +114,7 @@ The first full default execution produced 400 formulas (200 random and 200 plant
 
 ## Phase 5 — Complexity analysis (in progress)
 
-Phase 5 adds structural CNF metrics and descriptive log-log scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
+Phase 5 adds structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
 
 The current analysis primitives are in `python/pnp_lab/complexity.py`, with deterministic tests in `tests/test_complexity.py`. See the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) for the candidate matrix, metric definitions, censoring rules, and scientific limitations.
 
