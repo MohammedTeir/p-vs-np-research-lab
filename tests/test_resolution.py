@@ -40,20 +40,25 @@ def test_duplicate_literals_are_normalized():
 
 
 @pytest.mark.parametrize(
-    "step",
+    "clauses,step",
     [
-        {"kind": "resolve", "left": 0, "right": 1, "pivot": 1},
-        {"kind": "resolve", "left": 0, "right": 0, "pivot": 1},
-        {"kind": "resolve", "left": 0, "right": 1, "pivot": 2},
-        {"kind": "resolve", "left": 0, "right": 1, "pivot": 0},
-        {"kind": "resolve", "left": 0, "right": 1, "pivot": True},
-        {"kind": "resolve", "left": -1, "right": 1, "pivot": 1},
-        {"kind": "resolve", "left": 1, "right": 0, "pivot": 1},
+        ([(2,), (-2,)], {"kind": "resolve", "left": 0, "right": 1, "pivot": 1}),
+        ([(1,), (1,)], {"kind": "resolve", "left": 0, "right": 1, "pivot": 1}),
+        ([(1,), (-1,)], {"kind": "resolve", "left": 0, "right": 1, "pivot": 2}),
+        ([(1,), (-1,)], {"kind": "resolve", "left": 0, "right": 1, "pivot": 0}),
+        ([(1,), (-1,)], {"kind": "resolve", "left": 0, "right": 1, "pivot": True}),
+        ([(1,), (-1,)], {"kind": "resolve", "left": -1, "right": 1, "pivot": 1}),
+        ([(1,), (-1,)], {"kind": "resolve", "left": 2, "right": 1, "pivot": 1}),
     ],
 )
-def test_rejects_invalid_resolution_steps(step):
+def test_rejects_invalid_resolution_steps(clauses, step):
+    proof = [
+        {"kind": "input", "clause": 0},
+        {"kind": "input", "clause": 1},
+        step,
+    ]
     with pytest.raises(ValueError):
-        verify_resolution_refutation([(1,), (-1,)], 1, [step])
+        verify_resolution_refutation(clauses, 1, proof)
 
 
 def test_rejects_out_of_range_input_clause_reference():
