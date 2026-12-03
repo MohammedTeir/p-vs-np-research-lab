@@ -23,6 +23,7 @@ def test_formula_structure_counts_literals_widths_and_polarity():
     assert result["negative_literal_occurrences"] == 1
     assert result["polarity_imbalance"] == 0.5
     assert result["primal_graph_edges"] == 1
+    assert result["variable_occurrence_histogram"] == {0: 1, 1: 2, 2: 1}
     assert math.isclose(result["primal_graph_density"], 1 / 6)
 
 
