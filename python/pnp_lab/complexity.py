@@ -205,7 +205,7 @@ def analyze_experiment_rows(rows: list[dict]) -> tuple[list[dict], list[dict], l
         "clause_width_histogram", "positive_literal_occurrences",
         "negative_literal_occurrences", "polarity_imbalance",
         "mean_variable_occurrences", "max_variable_occurrences",
-        "primal_graph_edges", "primal_graph_density",
+        "variable_occurrence_histogram", "primal_graph_edges", "primal_graph_density",
     )
     for source in rows:
         family, n_vars = str(source["family"]), int(source["variables"])
@@ -223,6 +223,10 @@ def analyze_experiment_rows(rows: list[dict]) -> tuple[list[dict], list[dict], l
         if actual_hash != expected_hash:
             raise ValueError(f"formula hash mismatch for family={family}, seed={seed}: "
                 f"expected {expected_hash}, rebuilt {actual_hash}")
+        if str(source.get("status", "")).upper() == "SAT":
+            verified = str(source.get("model_verified", "")).strip().lower()
+            if verified not in {"true", "1", "yes"}:
+                raise ValueError(f"SAT model was not independently verified for seed={seed}")
         features = formula_structure(clauses, n_vars)
         enriched = dict(source)
         for field in structure_fields:
