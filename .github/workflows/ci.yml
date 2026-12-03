@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, "phase-*"]
   pull_request:
     branches: [main, develop]
 
@@ -17,11 +17,81 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: pytest -q
 
-  cpp-build:
-    runs-on: ubuntu-latest
+  cpp-build-and-test:
+    name: C++ build, tests, and benchmark (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Run reproducible solver benchmark
+        run: ./build/pnp_benchmark phase-3-benchmark.csv
+      - name: Run allocation-traffic benchmark
+        run: ./build/pnp_allocation_benchmark phase-3-allocation.csv
+      - name: Upload allocation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-3-allocation-${{ runner.os }}
+          path: phase-3-allocation.csv
+          if-no-files-found: error
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-3-benchmark-${{ runner.os }}
+          path: phase-3-benchmark.csv
+          if-no-files-found: error
+      - name: Run isolated peak-memory benchmark
+        if: runner.os == 'Linux'
+        run: ./build/pnp_memory_benchmark phase-3-memory.csv
+      - name: Upload peak-memory results
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-3-memory
+          path: phase-3-memory.csv
+          if-no-files-found: error
+      - name: Configure sanitizer build
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build sanitizer targets
+        if: runner.os == 'Linux'
+        run: cmake --build build-sanitize --parallel 2
+      - name: Run sanitizer tests
+        if: runner.os == 'Linux'
+        run: ctest --test-dir build-sanitize --output-on-failure
+
+  structured-pigeonhole-smoke:
+    name: Structured pigeonhole benchmark smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: python -m pip install -e ".[dev]"
+      - name: Run default structured benchmark dimensions
+        run: |
+          mkdir -p structured-results
+          pnp-lab pigeonhole-benchmark \
+            --pigeons 2,3,4,5,6 \
+            --hole-offsets=-1,0 --max-decisions 100000 \
+            --out structured-results/pigeonhole-raw.csv \
+            --summary-out structured-results/pigeonhole-summary.csv \
+            --metadata-out structured-results/pigeonhole-metadata.json
+      - name: Upload structured benchmark smoke results
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-pigeonhole-smoke
+          path: structured-results/*
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,102 @@
+name: Phase 4 Structured Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      pigeons:
+        description: "Comma-separated pigeon counts"
+        required: true
+        default: "2,3,4,5,6"
+        type: string
+      hole_offsets:
+        description: "Offsets added to pigeon count; -1 is UNSAT, 0 is SAT control"
+        required: true
+        default: "-1,0"
+        type: string
+      max_decisions:
+        description: "Decision budget per instance"
+        required: true
+        default: "100000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pigeonhole:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install and test
+        run: |
+          python -m pip install -e ".[dev]"
+          pytest -q
+      - name: Validate dimensions and run structured suite
+        env:
+          PIGEONS: ${{ inputs.pigeons }}
+          HOLE_OFFSETS: ${{ inputs.hole_offsets }}
+          MAX_DECISIONS: ${{ inputs.max_decisions }}
+        run: |
+          python - <<'PY'
+          import os, subprocess
+          pigeons = [int(x.strip()) for x in os.environ["PIGEONS"].split(",")]
+          offsets = [int(x.strip()) for x in os.environ["HOLE_OFFSETS"].split(",")]
+          budget = int(os.environ["MAX_DECISIONS"])
+          if not pigeons or any(p < 2 or p > 8 for p in pigeons):
+              raise SystemExit("pigeons must be between 2 and 8")
+          if not offsets or any(o not in (-1, 0, 1) for o in offsets):
+              raise SystemExit("hole offsets must be selected from -1, 0, 1")
+          if any(p + o < 1 for p in pigeons for o in offsets):
+              raise SystemExit("dimensions produce an invalid hole count")
+          if len(pigeons) * len(offsets) > 60:
+              raise SystemExit("suite exceeds 60 instances")
+          if budget < 0 or budget > 1000000:
+              raise SystemExit("max_decisions must be between 0 and 1000000")
+          os.makedirs("structured-results", exist_ok=True)
+          subprocess.run([
+              "pnp-lab", "pigeonhole-benchmark",
+              "--pigeons", ",".join(map(str, pigeons)),
+              "--hole-offsets=" + ",".join(map(str, offsets)),
+              "--max-decisions", str(budget),
+              "--out", "structured-results/pigeonhole-raw.csv",
+              "--summary-out", "structured-results/pigeonhole-summary.csv",
+              "--metadata-out", "structured-results/pigeonhole-metadata.json",
+          ], check=True)
+          PY
+      - name: Add workflow execution metadata
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          python - <<'PY'
+          import json, os, platform, subprocess, sys
+          from datetime import datetime, timezone
+          path = "structured-results/pigeonhole-metadata.json"
+          with open(path, encoding="utf-8") as stream:
+              metadata = json.load(stream)
+          metadata.update({
+              "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "workflow_ref": os.environ["WORKFLOW_REF"],
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": int(os.environ["RUN_ATTEMPT"]),
+              "python": sys.version,
+              "platform": platform.platform(),
+              "machine": platform.machine(),
+              "runner_os": os.environ.get("RUNNER_OS"),
+              "runner_arch": os.environ.get("RUNNER_ARCH"),
+              "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+          })
+          with open(path, "w", encoding="utf-8") as stream:
+              json.dump(metadata, stream, indent=2, sort_keys=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-pigeonhole-${{ github.run_id }}
+          path: structured-results/*
+          if-no-files-found: error
+          retention-days: 90

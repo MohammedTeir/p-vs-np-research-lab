@@ -1,0 +1,338 @@
+#include "pnp/solver.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace pnp {
+namespace {
+
+using Assignment = std::vector<std::int8_t>;
+
+void validate_formula(const Formula& formula, std::size_t n_vars) {
+    if (n_vars > static_cast<std::size_t>(INT32_MAX))
+        throw std::invalid_argument("variable count exceeds supported literal range");
+    for (const auto& clause : formula) {
+        for (const int literal : clause) {
+            const auto variable = literal < 0
+                ? static_cast<std::uint64_t>(-static_cast<std::int64_t>(literal))
+                : static_cast<std::uint64_t>(literal);
+            if (literal == 0 || variable > n_vars)
+                throw std::invalid_argument("literal outside declared variable range");
+        }
+    }
+}
+
+std::size_t literal_index(int literal) {
+    const auto variable = static_cast<std::size_t>(
+        literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+    return 2U * (variable - 1U) + (literal < 0 ? 1U : 0U);
+}
+
+bool literal_true(int literal, const Assignment& values) {
+    const auto variable = static_cast<std::size_t>(
+        literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+    return literal > 0 ? values[variable] == 1 : values[variable] == 0;
+}
+
+bool literal_false(int literal, const Assignment& values) {
+    const auto variable = static_cast<std::size_t>(
+        literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+    return values[variable] != -1 && !literal_true(literal, values);
+}
+
+struct DecisionFrame {
+    std::size_t trail_limit;
+    int variable;
+    bool preferred_value;
+    bool tried_alternative = false;
+};
+
+class WatchedDpll {
+public:
+    WatchedDpll(const Formula& formula, std::size_t n_vars,
+                const SolverOptions& options, SolveResult& result)
+        : formula_(formula), options_(options), result_(result),
+          values_(n_vars + 1U, -1), watches_(2U * n_vars),
+          watch_positions_(formula.size(), std::array<std::size_t, 2>{0U, 0U}),
+          positive_counts_(n_vars + 1U, 0U), negative_counts_(n_vars + 1U, 0U),
+          polarity_(n_vars + 1U, 0U), watch_counts_(2U * n_vars, 0U) {
+        trail_.reserve(n_vars);
+        decisions_.reserve(n_vars);
+    }
+
+    SolveStatus run() {
+        // Reserve each watch bucket from its initial population.
+        for (const auto& clause : formula_) {
+            if (clause.empty()) continue;
+            ++watch_counts_[literal_index(clause[0])];
+            if (clause.size() > 1U)
+                ++watch_counts_[literal_index(clause[1])];
+        }
+        for (std::size_t i = 0; i < watches_.size(); ++i)
+            watches_[i].reserve(watch_counts_[i]);
+
+        for (std::size_t cid = 0; cid < formula_.size(); ++cid) {
+            const auto& clause = formula_[cid];
+            if (clause.empty()) {
+                ++result_.conflicts;
+                return SolveStatus::unsat;
+            }
+            const std::size_t second = clause.size() > 1U ? 1U : 0U;
+            watch_positions_[cid] = {0U, second};
+            watches_[literal_index(clause[0])].push_back(cid);
+            if (second != 0U)
+                watches_[literal_index(clause[second])].push_back(cid);
+            else if (!enqueue(clause[0])) {
+                ++result_.conflicts;
+                return SolveStatus::unsat;
+            }
+        }
+
+        if (!propagate()) {
+            ++result_.conflicts;
+            return SolveStatus::unsat;
+        }
+
+        for (;;) {
+            bool preferred = true;
+            const int variable = choose_variable(preferred);
+            if (variable == 0) {
+                for (std::size_t v = 1; v < values_.size(); ++v)
+                    if (values_[v] == -1) values_[v] = 0;
+                result_.assignment = values_;
+                return SolveStatus::sat;
+            }
+
+            if (result_.decisions >= options_.max_decisions)
+                return SolveStatus::unknown;
+
+            ++result_.decisions;
+            decisions_.push_back({trail_.size(), variable, preferred, false});
+            if (!enqueue(preferred ? variable : -variable))
+                throw std::logic_error("decision enqueue contradicted an unassigned variable");
+
+            for (;;) {
+                if (propagate()) break;
+
+                ++result_.conflicts;
+                bool resumed = false;
+                while (!decisions_.empty()) {
+                    auto& frame = decisions_.back();
+                    undo_to(frame.trail_limit);
+                    ++result_.backtracks;
+                    if (!frame.tried_alternative) {
+                        frame.tried_alternative = true;
+                        const int alternative = frame.preferred_value
+                            ? -frame.variable : frame.variable;
+                        if (!enqueue(alternative))
+                            throw std::logic_error("alternative decision unexpectedly conflicts");
+                        resumed = true;
+                        break;
+                    }
+                    decisions_.pop_back();
+                }
+                if (!resumed) return SolveStatus::unsat;
+            }
+        }
+    }
+
+private:
+    bool enqueue(int literal) {
+        const auto variable = static_cast<std::size_t>(
+            literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+        const std::int8_t wanted = literal > 0 ? 1 : 0;
+        if (values_[variable] != -1) return values_[variable] == wanted;
+        values_[variable] = wanted;
+        trail_.push_back(literal);
+        return true;
+    }
+
+    void undo_to(std::size_t limit) {
+        while (trail_.size() > limit) {
+            const int literal = trail_.back();
+            trail_.pop_back();
+            const auto variable = static_cast<std::size_t>(
+                literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+            values_[variable] = -1;
+        }
+        queue_head_ = trail_.size();
+    }
+
+    bool propagate_watched_literals() {
+        while (queue_head_ < trail_.size()) {
+            const int assigned = trail_[queue_head_++];
+            const int falsified = -assigned;
+            auto& list = watches_[literal_index(falsified)];
+            std::size_t position = 0;
+
+            while (position < list.size()) {
+                const std::size_t cid = list[position];
+                const auto& clause = formula_[cid];
+                auto& watched = watch_positions_[cid];
+                std::size_t slot = clause[watched[0]] == falsified ? 0U : 1U;
+                const std::size_t other_slot = 1U - slot;
+                const std::size_t other_position = watched[other_slot];
+                const int other_literal = clause[other_position];
+
+                if (literal_true(other_literal, values_)) {
+                    ++position;
+                    continue;
+                }
+
+                bool moved = false;
+                for (std::size_t candidate = 0; candidate < clause.size(); ++candidate) {
+                    if (candidate == watched[0] || candidate == watched[1]) continue;
+                    if (!literal_false(clause[candidate], values_)) {
+                        watched[slot] = candidate;
+                        watches_[literal_index(clause[candidate])].push_back(cid);
+                        list[position] = list.back();
+                        list.pop_back();
+                        moved = true;
+                        break;
+                    }
+                }
+                if (moved) continue;
+
+                if (literal_false(other_literal, values_)) return false;
+                if (!enqueue(other_literal)) return false;
+                ++result_.propagations;
+                ++position;
+            }
+        }
+        return true;
+    }
+
+    bool eliminate_pure_literals() {
+        if (!options_.pure_literal_elimination) return false;
+        std::fill(polarity_.begin(), polarity_.end(), 0U);
+        for (const auto& clause : formula_) {
+            bool satisfied = false;
+            for (const int literal : clause) {
+                const auto variable = static_cast<std::size_t>(
+                    literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+                if (values_[variable] != -1 && literal_true(literal, values_)) {
+                    satisfied = true;
+                    break;
+                }
+            }
+            if (satisfied) continue;
+            for (const int literal : clause) {
+                const auto variable = static_cast<std::size_t>(
+                    literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+                if (values_[variable] == -1)
+                    polarity_[variable] |= literal > 0 ? 2U : 1U;
+            }
+        }
+
+        bool changed = false;
+        for (std::size_t variable = 1; variable < values_.size(); ++variable) {
+            if (values_[variable] == -1 &&
+                (polarity_[variable] == 1U || polarity_[variable] == 2U)) {
+                const int literal = polarity_[variable] == 2U
+                    ? static_cast<int>(variable) : -static_cast<int>(variable);
+                if (enqueue(literal)) {
+                    ++result_.propagations;
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    bool propagate() {
+        for (;;) {
+            if (!propagate_watched_literals()) return false;
+            if (!eliminate_pure_literals()) return true;
+        }
+    }
+
+    int choose_variable(bool& preferred_value) {
+        std::fill(positive_counts_.begin(), positive_counts_.end(), 0U);
+        std::fill(negative_counts_.begin(), negative_counts_.end(), 0U);
+        for (const auto& clause : formula_) {
+            bool satisfied = false;
+            for (const int literal : clause) {
+                const auto variable = static_cast<std::size_t>(
+                    literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+                if (values_[variable] != -1 && literal_true(literal, values_)) {
+                    satisfied = true;
+                    break;
+                }
+            }
+            if (satisfied) continue;
+            for (const int literal : clause) {
+                const auto variable = static_cast<std::size_t>(
+                    literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+                if (values_[variable] == -1) {
+                    if (literal > 0) ++positive_counts_[variable];
+                    else ++negative_counts_[variable];
+                }
+            }
+        }
+
+        int best = 0;
+        std::size_t best_score = 0;
+        for (std::size_t variable = 1; variable < values_.size(); ++variable) {
+            const auto score = positive_counts_[variable] + negative_counts_[variable];
+            if (values_[variable] == -1 && score > best_score) {
+                best = static_cast<int>(variable);
+                best_score = score;
+                preferred_value = positive_counts_[variable] >= negative_counts_[variable];
+            }
+        }
+        return best;
+    }
+
+    const Formula& formula_;
+    const SolverOptions& options_;
+    SolveResult& result_;
+    Assignment values_;
+    std::vector<std::vector<std::size_t>> watches_;
+    std::vector<std::array<std::size_t, 2>> watch_positions_;
+    std::vector<std::size_t> positive_counts_;
+    std::vector<std::size_t> negative_counts_;
+    std::vector<unsigned char> polarity_;
+    std::vector<std::size_t> watch_counts_;
+    std::vector<int> trail_;
+    std::size_t queue_head_ = 0;
+    std::vector<DecisionFrame> decisions_;
+};
+
+} // namespace
+
+SolveResult solve_dpll(const Formula& formula, std::size_t n_vars,
+                       const SolverOptions& options) {
+    validate_formula(formula, n_vars);
+    SolveResult result;
+    WatchedDpll solver(formula, n_vars, options, result);
+    result.status = solver.run();
+    if (result.status != SolveStatus::sat) result.assignment.clear();
+    return result;
+}
+
+bool verify_assignment(const Formula& formula, std::size_t n_vars,
+                      const std::vector<std::int8_t>& assignment) {
+    validate_formula(formula, n_vars);
+    if (assignment.size() != n_vars + 1U) return false;
+    for (std::size_t variable = 1; variable <= n_vars; ++variable)
+        if (assignment[variable] != 0 && assignment[variable] != 1) return false;
+    for (const auto& clause : formula) {
+        bool satisfied = false;
+        for (const int literal : clause) {
+            const auto variable = static_cast<std::size_t>(
+                literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
+            if (literal > 0 ? assignment[variable] == 1 : assignment[variable] == 0) {
+                satisfied = true;
+                break;
+            }
+        }
+        if (!satisfied) return false;
+    }
+    return true;
+}
+
+} // namespace pnp

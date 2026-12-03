@@ -33,3 +33,101 @@ cmake --build build --config Release
 ```
 
 Python and C++ use different PRNGs, so equal seeds do not imply byte-identical instances. Record generator, parameters, seed, software versions, and machine details for every experiment.
+
+
+## Repository workflow
+
+- `main`: stable, reviewed releases only.
+- `develop`: integration branch for completed phase work.
+- `phase-1-sat-foundation` through `phase-6-mathematical-research`: isolated phase branches.
+
+### Branch flow
+
+`phase-* -> develop -> main`
+
+1. Implement one scoped phase on its matching `phase-*` branch.
+2. Run the relevant tests and update the phase documentation.
+3. Open a pull request from the phase branch into `develop`.
+4. Review and merge only after CI passes.
+5. When a coherent release is ready, open a separate pull request from `develop` into `main`.
+
+Do not develop directly on `main`. Do not merge a phase branch directly into `main`.
+
+See [docs/branching.md](docs/branching.md) and [docs/phases](docs/phases/) for the workflow and phase acceptance criteria.
+
+Solve a DIMACS CNF instance with the Python DPLL implementation:
+
+```bash
+pnp-lab solve results/sample.cnf
+pnp-lab solve results/sample.cnf --max-decisions 10000
+```
+
+The solver reports SAT, UNSAT, or UNKNOWN. A decision limit that prevents a conclusive search returns UNKNOWN, never a guessed UNSAT. SAT models are printed as signed DIMACS literals and can be checked with:
+
+```bash
+pnp-lab verify results/sample.cnf --assignment "1 -2 3"
+```
+
+
+## Phase 2 DPLL benchmarks
+
+Run a reproducible planted 3-SAT sweep and write measurements to CSV:
+
+```bash
+pnp-lab benchmark --vars 20,40,60 --ratio 4.0 --k 3 --seed 42 \
+  --family planted --repeats 3 --max-decisions 100000 \
+  --out results/phase-2-planted.csv
+```
+
+Use `--family random` for unconstrained random k-SAT instances. The benchmark
+records solver runtime, decisions, propagations, status, and SAT-model
+verification. See [the Phase 2 benchmark protocol](docs/experiments/phase-2-dpll-benchmark.md)
+for methodology and interpretation limits.
+
+
+## Phase 4 benchmarking
+
+The Phase 4 experiment protocol broadens the earlier small benchmark runs into an independently seeded matrix across random and planted 3-SAT families. It preserves raw per-instance observations, grouped median/P90 summaries, explicit UNKNOWN outcomes, and execution metadata.
+
+See [the Phase 4 benchmark protocol](docs/experiments/phase-4-benchmark-protocol.md). The manual [Phase 4 Benchmark workflow](.github/workflows/phase-4-benchmark.yml) uploads separate raw and summary CSV artifacts plus machine/configuration metadata for each family.
+
+
+### Structured pigeonhole benchmark
+
+Run the structured family separately, including UNSAT instances (p pigeons, p−1 holes) and SAT controls (p pigeons, p holes):
+
+```bash
+pnp-lab pigeonhole-benchmark --pigeons 2,3,4,5,6,7,8 \
+  --hole-offsets=-1,0 --max-decisions 100000 \
+  --out results/pigeonhole-raw.csv \
+  --summary-out results/pigeonhole-summary.csv \
+  --metadata-out results/pigeonhole-metadata.json
+```
+
+See the separate [Phase 4 Structured Benchmark workflow](.github/workflows/phase-4-structured-benchmark.yml). Pigeonhole results are not pooled with the random/planted 3-SAT ratio matrix.
+
+
+### First Phase 4 results
+
+The first full default execution produced 400 formulas (200 random and 200 planted), plus a 10-instance pigeonhole smoke suite. See the [Phase 4 execution report](docs/experiments/phase-4-results-2026-12-02.md) for outcome counts, runtime summaries, UNKNOWN handling, artifact provenance, and limitations.
+
+
+## Phase 5 — Complexity analysis (in progress)
+
+Phase 5 adds structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
+
+The current analysis primitives are in `python/pnp_lab/complexity.py`, with deterministic tests in `tests/test_complexity.py`. See the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) for the candidate matrix, metric definitions, censoring rules, and scientific limitations.
+
+A fitted slope is an empirical summary of a finite, matched dataset. It is not a proof of an asymptotic complexity class or a lower bound, and these experiments cannot resolve P versus NP.
+
+
+Run the Phase 5 analysis against a raw experiment CSV:
+
+```bash
+pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \
+  --structure-out results/phase-5-structure.csv \
+  --scaling-out results/phase-5-scaling.csv \
+  --fits-out results/phase-5-fits.csv
+```
+
+The [Phase 5 Complexity Scaling workflow](.github/workflows/phase-5-scaling.yml) runs random and planted matrices on Ubuntu and macOS and retains the raw, structural, scaling, fit, and metadata artifacts.

@@ -1,0 +1,160 @@
+name: Phase 5 Complexity Scaling
+
+on:
+  push:
+    branches: [phase-5-complexity-analysis]
+    paths:
+      - ".github/workflows/phase-5-scaling.yml"
+      - "python/pnp_lab/complexity.py"
+      - "python/pnp_lab/cli.py"
+      - "tests/test_complexity.py"
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "Comma-separated variable counts"
+        required: true
+        default: "20,40,60,80,100"
+        type: string
+      ratios:
+        description: "Comma-separated clause/variable ratios"
+        required: true
+        default: "3.0,4.0,4.26,5.0"
+        type: string
+      seeds_per_group:
+        description: "Independent formulas per family/size/ratio cell"
+        required: true
+        default: "10"
+        type: string
+      base_seed:
+        description: "Phase 5 deterministic base seed"
+        required: true
+        default: "20261203"
+        type: string
+      max_decisions:
+        description: "Decision budget per formula"
+        required: true
+        default: "2000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scaling:
+    name: "Phase 5 — ${{ matrix.family }} (${{ matrix.runner }})"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [random, planted]
+        runner: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message || '', '[phase5-full]')) && fromJSON('["ubuntu-latest","macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project
+        run: python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: pytest -q
+      - name: Validate inputs, run experiment, and analyze scaling
+        env:
+          FAMILY: ${{ matrix.family }}
+          SIZES: ${{ inputs.sizes || (contains(github.event.head_commit.message || '', '[phase5-full]') && '20,40,60,80,100' || '20,40') }}
+          RATIOS: ${{ inputs.ratios || (contains(github.event.head_commit.message || '', '[phase5-full]') && '3.0,4.0,4.26,5.0' || '3.0,4.26') }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || (contains(github.event.head_commit.message || '', '[phase5-full]') && '10' || '2') }}
+          BASE_SEED: ${{ inputs.base_seed || '20261203' }}
+          MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          from pnp_lab.benchmark import parse_sizes
+          from pnp_lab.experimental import parse_ratios
+
+          sizes = parse_sizes(os.environ["SIZES"])
+          ratios = parse_ratios(os.environ["RATIOS"])
+          seeds = int(os.environ["SEEDS_PER_GROUP"])
+          base_seed = int(os.environ["BASE_SEED"])
+          budget = int(os.environ["MAX_DECISIONS"])
+          family = os.environ["FAMILY"]
+
+          if any(n > 200 for n in sizes):
+              raise SystemExit("Phase 5 variable counts are capped at 200")
+          if any(r > 10 for r in ratios):
+              raise SystemExit("clause/variable ratios are capped at 10")
+          if not 1 <= seeds <= 50:
+              raise SystemExit("seeds_per_group must be between 1 and 50")
+          if len(sizes) * len(ratios) * seeds > 1000:
+              raise SystemExit("matrix exceeds 1,000 formulas per family")
+          if not 0 <= budget <= 100000:
+              raise SystemExit("max_decisions must be between 0 and 100000")
+
+          os.makedirs("phase5-results", exist_ok=True)
+          raw = f"phase5-results/{family}-raw.csv"
+          summary = f"phase5-results/{family}-experiment-summary.csv"
+          subprocess.run([
+              "pnp-lab", "experiment",
+              "--vars", ",".join(map(str, sizes)),
+              "--ratios", ",".join(map(str, ratios)),
+              "--seeds-per-group", str(seeds),
+              "--base-seed", str(base_seed),
+              "--families", family,
+              "--max-decisions", str(budget),
+              "--out", raw,
+              "--summary-out", summary,
+          ], check=True)
+          subprocess.run([
+              "pnp-lab", "complexity-analyze",
+              "--input", raw,
+              "--structure-out", f"phase5-results/{family}-structure.csv",
+              "--scaling-out", f"phase5-results/{family}-scaling.csv",
+              "--fits-out", f"phase5-results/{family}-fits.csv",
+          ], check=True)
+          PY
+      - name: Capture run metadata
+        env:
+          FAMILY: ${{ matrix.family }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          SIZES: ${{ inputs.sizes || (contains(github.event.head_commit.message || '', '[phase5-full]') && '20,40,60,80,100' || '20,40') }}
+          RATIOS: ${{ inputs.ratios || (contains(github.event.head_commit.message || '', '[phase5-full]') && '3.0,4.0,4.26,5.0' || '3.0,4.26') }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || (contains(github.event.head_commit.message || '', '[phase5-full]') && '10' || '2') }}
+          BASE_SEED: ${{ inputs.base_seed || '20261203' }}
+          MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
+        run: |
+          python - <<'PY'
+          import json, os, platform, subprocess, sys
+          from datetime import datetime, timezone
+          metadata = {
+              "phase": 5,
+              "family": os.environ["FAMILY"],
+              "runner_label": os.environ["RUNNER_LABEL"],
+              "sizes": os.environ["SIZES"],
+              "ratios": os.environ["RATIOS"],
+              "seeds_per_group": int(os.environ["SEEDS_PER_GROUP"]),
+              "base_seed": int(os.environ["BASE_SEED"]),
+              "max_decisions": int(os.environ["MAX_DECISIONS"]),
+              "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "workflow_ref": os.environ["WORKFLOW_REF"],
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": int(os.environ["RUN_ATTEMPT"]),
+              "python": sys.version,
+              "platform": platform.platform(),
+              "machine": platform.machine(),
+              "runner_os": os.environ.get("RUNNER_OS"),
+              "runner_arch": os.environ.get("RUNNER_ARCH"),
+              "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+          }
+          with open("phase5-results/metadata.json", "w", encoding="utf-8") as stream:
+              json.dump(metadata, stream, indent=2, sort_keys=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-5-${{ matrix.family }}-${{ matrix.runner }}-${{ github.run_id }}
+          path: phase5-results/*
+          if-no-files-found: error
+          retention-days: 90
