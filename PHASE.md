@@ -31,12 +31,12 @@ Characterize empirical scaling of the existing SAT solvers on controlled instanc
 - Do not infer a universal SAT threshold, a worst-case lower bound, P = NP, or P != NP from finite experiments.
 
 ## Acceptance criteria
-- [ ] Phase 5 protocol reviewed and fixed before the main scaling run.
-- [ ] Formula-structure metrics have deterministic unit tests and documented definitions.
-- [ ] Scaling analysis is tested on synthetic polynomial and exponential sequences with known log-log behavior.
+- [x] Phase 5 protocol reviewed and fixed before the main scaling run.
+- [x] Formula-structure metrics have deterministic unit tests and documented definitions.
+- [x] Scaling analysis is tested on synthetic power-law and exponential sequences with known fitted parameters.
 - [ ] UNKNOWN, timeouts, and infrastructure failures remain distinct and are reported.
 - [ ] Every result is stratified by family, ratio, outcome, solver/configuration, and runner where relevant.
-- [ ] At least three variable sizes contribute to every reported log-log fit.
+- [x] At least three distinct variable sizes are required for every reported power-law or exponential fit.
 - [ ] Reports include residual diagnostics, sample sizes, confidence/uncertainty information, and limitations.
 - [ ] Clean-checkout CI and the Phase 5 workflow pass.
 - [ ] No empirical result is presented as a proof resolving P versus NP.
@@ -50,4 +50,4 @@ Characterize empirical scaling of the existing SAT solvers on controlled instanc
 6. Review the report and acceptance checklist before proposing the phase PR for merge.
 
 ## Current status
-Phase 5 has started from the Phase 4 merge commit. The protocol and analysis utilities are the first increment; no Phase 5 scaling conclusions have been produced yet.
+Phase 5 has started from the Phase 4 merge commit. Protocol v1 is frozen, formula-structure and dual-model scaling utilities are implemented, and the bounded smoke workflow passed on Ubuntu (run #47099704606). The full candidate matrix is pending; no Phase 5 scaling conclusions have been produced yet.
