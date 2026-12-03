@@ -93,7 +93,7 @@ jobs:
 
           os.makedirs("phase5-results", exist_ok=True)
           raw = f"phase5-results/{family}-raw.csv"
-          summary = f"phase5-results/{family}-phase4-summary.csv"
+          summary = f"phase5-results/{family}-experiment-summary.csv"
           subprocess.run([
               "pnp-lab", "experiment",
               "--vars", ",".join(map(str, sizes)),
