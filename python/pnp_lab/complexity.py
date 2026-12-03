@@ -118,6 +118,40 @@ def fit_log_log_scaling(x_values, y_values) -> dict:
     }
 
 
+
+def fit_log_linear_scaling(x_values, y_values) -> dict:
+    """Fit log(y) = intercept + rate*x, a descriptive exponential-growth model."""
+    xs = [float(value) for value in x_values]
+    ys = [float(value) for value in y_values]
+    if len(xs) != len(ys):
+        raise ValueError("x_values and y_values must have equal lengths")
+    if len(xs) < 3:
+        raise ValueError("at least three observations are required")
+    if any(not math.isfinite(value) or value <= 0 for value in xs + ys):
+        raise ValueError("log-linear inputs must be finite and positive")
+    if len(set(xs)) < 3:
+        raise ValueError("at least three distinct x values are required")
+
+    log_y = [math.log(value) for value in ys]
+    x_bar, y_bar = mean(xs), mean(log_y)
+    denominator = sum((value - x_bar) ** 2 for value in xs)
+    rate = sum((x - x_bar) * (y - y_bar) for x, y in zip(xs, log_y)) / denominator
+    intercept = y_bar - rate * x_bar
+    predicted = [intercept + rate * value for value in xs]
+    residuals = [actual - estimate for actual, estimate in zip(log_y, predicted)]
+    total = sum((value - y_bar) ** 2 for value in log_y)
+    residual_sum = sum(value ** 2 for value in residuals)
+    r_squared = 1.0 if total == 0 and residual_sum == 0 else (
+        0.0 if total == 0 else 1.0 - residual_sum / total
+    )
+    return {
+        "rate": rate,
+        "intercept": intercept,
+        "r_squared": r_squared,
+        "points": len(xs),
+        "residuals_log_space": residuals,
+    }
+
 def summarize_scaling_rows(rows, metric: str = "decisions") -> list[dict]:
     """Summarize positive completed-solve work by family/ratio/status/size.
 
@@ -172,7 +206,9 @@ def fit_scaling_summaries(summaries, metric: str = "decisions") -> list[dict]:
         if status == "UNKNOWN":
             results.append({**base, "fit_status": "excluded_censored_unknown",
                 "points": 0, "slope": None, "intercept": None,
-                "r_squared": None, "rmse_log_space": None})
+                "r_squared": None, "rmse_log_space": None,
+                "exponential_rate": None, "exponential_intercept": None,
+                "exponential_r_squared": None, "exponential_rmse_log_space": None})
             continue
         pairs = sorted((int(row["variables"]), float(row["median_" + metric]))
             for row in group if row["median_" + metric] is not None
@@ -180,15 +216,24 @@ def fit_scaling_summaries(summaries, metric: str = "decisions") -> list[dict]:
         if len({x for x, _ in pairs}) < 3:
             results.append({**base, "fit_status": "insufficient_positive_sizes",
                 "points": len(pairs), "slope": None, "intercept": None,
-                "r_squared": None, "rmse_log_space": None})
+                "r_squared": None, "rmse_log_space": None,
+                "exponential_rate": None, "exponential_intercept": None,
+                "exponential_r_squared": None, "exponential_rmse_log_space": None})
             continue
-        fit = fit_log_log_scaling([x for x, _ in pairs], [y for _, y in pairs])
-        residuals = fit["residuals_log_space"]
+        xs, ys = [x for x, _ in pairs], [y for _, y in pairs]
+        power = fit_log_log_scaling(xs, ys)
+        exponential = fit_log_linear_scaling(xs, ys)
+        power_residuals = power["residuals_log_space"]
+        exp_residuals = exponential["residuals_log_space"]
         results.append({**base, "fit_status": "descriptive_fit",
-            "points": fit["points"], "sizes": ",".join(str(x) for x, _ in pairs),
-            "slope": fit["slope"], "intercept": fit["intercept"],
-            "r_squared": fit["r_squared"],
-            "rmse_log_space": math.sqrt(mean(value * value for value in residuals))})
+            "points": power["points"], "sizes": ",".join(str(x) for x in xs),
+            "slope": power["slope"], "intercept": power["intercept"],
+            "r_squared": power["r_squared"],
+            "rmse_log_space": math.sqrt(mean(value * value for value in power_residuals)),
+            "exponential_rate": exponential["rate"],
+            "exponential_intercept": exponential["intercept"],
+            "exponential_r_squared": exponential["r_squared"],
+            "exponential_rmse_log_space": math.sqrt(mean(value * value for value in exp_residuals))})
     return results
 
 
