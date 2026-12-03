@@ -41,14 +41,16 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 
 ## Acceptance criteria
 
-- [ ] The certificate format and inference rule are specified without ambiguity.
-- [ ] Every accepted inference is checked against its exact parent clauses and pivot.
+- [x] The certificate format and inference rule are specified without ambiguity.
+- [x] Every accepted inference is checked against its exact parent clauses and pivot.
 - [ ] The checker accepts valid hand-written refutations and rejects adversarial malformed examples.
-- [ ] Soundness is written as a precise theorem with a complete induction proof.
+- [x] Soundness is written as a precise theorem with a complete induction proof.
 - [ ] Bounded exhaustive tests compare UNSAT formulas with the existence/validation of supplied certificates, without confusing failure to find a certificate with satisfiability.
 - [ ] Runtime bounds account for parsing, indexing, and clause comparison; claims are tied to the actual representation.
 - [ ] The report clearly separates known theorems, implementation facts, conjectures, and open questions.
 - [ ] CI passes on a clean checkout and the phase PR is reviewed before merge.
+
+The initial checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by `tests/test_resolution.py` plus a CLI test. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). CI is still running; no acceptance claim about passing CI is made until the run completes.
 
 ## Implementation sequence
 
