@@ -105,10 +105,35 @@ These cross-runner checks establish deterministic equivalence of solver outcomes
 
 ## Remaining work and limitations
 
-1. Add independent repeat runs per environment (and preferably more formulas per cell) before making stable timing comparisons; keep environment strata separate.
-2. Consider more independent formulas per cell before drawing stable distributional conclusions.
-3. Extend the solver/configuration comparison only after preserving identical formulas and validating equivalent outcomes.
-4. Keep UNKNOWN, timeouts, and infrastructure failures distinct from UNSAT.
-5. Do not infer worst-case complexity, prove P ≠ NP, or claim that P = NP from these finite experiments.
+1. The default matrix has now been executed twice per environment. More independent runs and more formulas per cell would be needed for a robust estimate of hosted-runner timing variance and narrower distributional conclusions.
+2. Extend the solver/configuration comparison only after preserving identical formulas and validating equivalent outcomes; this is a separate research increment, not required to validate the current benchmark harness.
+3. Keep UNKNOWN, timeouts, and infrastructure failures distinct from UNSAT.
+4. Do not infer worst-case complexity, prove P ≠ NP, or claim that P = NP from these finite experiments.
 
-The current evidence is a reproducible empirical characterization of one implementation, corpus configuration, decision budget, and hosted Linux runner.
+The current evidence is a reproducible empirical characterization of one implementation, corpus configuration, decision budget, and two hosted runner environments.
+
+
+## Independent repeat and cross-runner audit (workflow run #47089326644)
+
+A second complete execution of the default matrix was completed on 2026-12-03 at source commit `fdde66462f185f75a37114a5cc964efa8a445833`. All four matrix jobs succeeded. The run used the same base seed (20261202), dimensions, decision budget, and source commit as configured in the protocol. Artifacts: [workflow run #47089326644](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47089326644).
+
+### Random 3-SAT
+
+- Ubuntu x86_64 and macOS ARM64 each produced 200 formulas.
+- Formula hashes, seeds, variables, clause counts, ratios, statuses, decisions, and propagations matched exactly (200/200 for each field).
+- Both returned 129 SAT, 69 UNSAT, and 2 UNKNOWN. All 129 SAT models were independently verified on each runner.
+- Ubuntu median runtime was 15.099 ms (P90 631.820 ms); macOS median was 24.131 ms (P90 801.037 ms).
+- The median paired macOS/Ubuntu runtime ratio was 1.479× (p10 0.962×, p90 2.314×); macOS was slower in 176/200 paired cases and faster in 24/200.
+
+### Planted 3-SAT
+
+- Formula hashes, seeds, variables, clause counts, ratios, statuses, decisions, and propagations matched exactly (200/200 for each field).
+- All 200 formulas were SAT and all 200 SAT models were independently verified on each runner.
+- Ubuntu median runtime was 10.770 ms (P90 324.801 ms); macOS median was 9.896 ms (P90 399.456 ms).
+- The median paired macOS/Ubuntu runtime ratio was 0.879× (p10 0.723×, p90 1.301×); macOS was slower in 73/200 paired cases and faster in 127/200.
+
+### Repeatability and interpretation
+
+This is the second execution per environment when combined with workflow run [#46940438857](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46940438857). The repeated runs confirm deterministic formula generation and identical solver outcomes/work counters across the two runner types. Timing aggregates vary between executions: for example, Ubuntu planted median changed from 8.014 ms to 10.770 ms, while macOS planted median changed from 12.566 ms to 9.896 ms. This reinforces that hosted-runner timing is variable and should not be presented as a stable platform ranking. Two executions per environment are an initial repeatability check, not a large-scale estimate of runner variance.
+
+The two environments use different CPU architectures and Python builds. Keep runtime summaries stratified by runner and report the paired distributions; do not pool raw runtimes across environments. These measurements characterize the tested solver, generated corpus, configuration, and hosted environments only.
