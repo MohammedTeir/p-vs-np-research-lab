@@ -119,3 +119,15 @@ Phase 5 adds structural CNF metrics and descriptive log-log scaling analysis. Th
 The current analysis primitives are in `python/pnp_lab/complexity.py`, with deterministic tests in `tests/test_complexity.py`. See the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) for the candidate matrix, metric definitions, censoring rules, and scientific limitations.
 
 A fitted slope is an empirical summary of a finite, matched dataset. It is not a proof of an asymptotic complexity class or a lower bound, and these experiments cannot resolve P versus NP.
+
+
+Run the Phase 5 analysis against a raw experiment CSV:
+
+```bash
+pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \
+  --structure-out results/phase-5-structure.csv \
+  --scaling-out results/phase-5-scaling.csv \
+  --fits-out results/phase-5-fits.csv
+```
+
+The [Phase 5 Complexity Scaling workflow](.github/workflows/phase-5-scaling.yml) runs random and planted matrices on Ubuntu and macOS and retains the raw, structural, scaling, fit, and metadata artifacts.
