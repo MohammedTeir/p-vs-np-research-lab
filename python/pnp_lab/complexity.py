@@ -68,6 +68,7 @@ def formula_structure(clauses, n_vars: int) -> dict:
         ),
         "mean_variable_occurrences": mean(degrees) if degrees else 0.0,
         "max_variable_occurrences": max(degrees, default=0),
+        "variable_occurrence_histogram": dict(sorted(Counter(degrees).items())),
         "primal_graph_edges": len(edges),
         "primal_graph_density": (
             len(edges) / possible_edges if possible_edges else 0.0
@@ -215,8 +216,8 @@ def analyze_experiment_rows(rows: list[dict]) -> tuple[list[dict], list[dict], l
             clauses, _ = planted_k_sat(n_vars, n_clauses, k, seed)
         else:
             raise ValueError(f"unsupported formula family: {family}")
-        canonical = (f"p cnf {n_vars} {len(clauses)}\\n"
-            + "".join(" ".join(map(str, clause)) + " 0\\n" for clause in clauses))
+        canonical = (f"p cnf {n_vars} {len(clauses)}\n"
+            + "".join(" ".join(map(str, clause)) + " 0\n" for clause in clauses))
         actual_hash = hashlib.sha256(canonical.encode("ascii")).hexdigest()
         expected_hash = str(source["formula_sha256"])
         if actual_hash != expected_hash:
