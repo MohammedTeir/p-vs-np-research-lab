@@ -62,3 +62,28 @@ def test_benchmark_cli_writes_csv(monkeypatch, capsys, tmp_path):
     content = output.read_text(encoding="utf-8")
     assert "model_verified" in content
     assert "SAT" in content
+
+
+def test_verify_resolution_cli_accepts_certificate(monkeypatch, capsys, tmp_path):
+    import json
+
+    formula = tmp_path / "unsat.cnf"
+    proof = tmp_path / "proof.json"
+    write_dimacs([(1,), (-1,)], 1, formula)
+    proof.write_text(
+        json.dumps({
+            "steps": [
+                {"kind": "input", "clause": 0},
+                {"kind": "input", "clause": 1},
+                {"kind": "resolve", "left": 0, "right": 1, "pivot": 1},
+            ]
+        }),
+        encoding="utf-8",
+    )
+
+    output = run_cli(
+        monkeypatch, capsys,
+        ["verify-resolution", str(formula), "--proof", str(proof)],
+    )
+
+    assert "UNSAT: valid resolution refutation certificate" in output
