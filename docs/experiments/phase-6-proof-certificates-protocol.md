@@ -2,7 +2,7 @@
 
 ## Status
 
-Protocol draft for Phase 6. Freeze this document before implementing the checker. Any later semantic change must be recorded with a rationale and corresponding test updates.
+Initial protocol frozen for the Phase 6 checker implementation. Any semantic change must be recorded with a rationale and corresponding test updates.
 
 ## 1. Research question
 
