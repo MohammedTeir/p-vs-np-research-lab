@@ -3,6 +3,7 @@ from .dimacs import read_dimacs, write_dimacs
 from .generator import random_k_sat, planted_k_sat
 from .verifier import verify_assignment, parse_signed_assignment
 from .solver import solve
+from .resolution import verify_resolution_refutation
 from .benchmark import parse_sizes, run_benchmarks, write_csv
 from .experimental import EXPERIMENT_FIELDS, SUMMARY_FIELDS, parse_ratios, run_experiment_matrix, summarize_experiments, write_experiment_csv
 from .structured import STRUCTURED_FIELDS, run_pigeonhole_benchmarks, summarize_pigeonhole, write_structured_csv, structured_metadata
@@ -60,6 +61,9 @@ def main():
     analyze.add_argument("--structure-out", required=True)
     analyze.add_argument("--scaling-out", required=True)
     analyze.add_argument("--fits-out", required=True)
+    resolution = sub.add_parser("verify-resolution")
+    resolution.add_argument("file", help="DIMACS CNF input")
+    resolution.add_argument("--proof", required=True, help="JSON resolution certificate")
     args = parser.parse_args()
 
     if args.command == "generate":
@@ -161,6 +165,17 @@ def main():
         print(f"Structure CSV: {args.structure_out}")
         print(f"Scaling CSV: {args.scaling_out}")
         print(f"Fits CSV: {args.fits_out}")
+    elif args.command == "verify-resolution":
+        n, clauses = read_dimacs(args.file)
+        try:
+            with open(args.proof, encoding="utf-8") as stream:
+                payload = json.load(stream)
+            if not isinstance(payload, dict) or set(payload) != {"steps"}:
+                raise ValueError("proof JSON must be an object containing only a steps array")
+            verify_resolution_refutation(clauses, n, payload["steps"])
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            parser.error(f"invalid resolution certificate: {exc}")
+        print("UNSAT: valid resolution refutation certificate")
     elif args.command == "solve":
         n, clauses = read_dimacs(args.file)
         result = solve(clauses, n, max_decisions=args.max_decisions)
