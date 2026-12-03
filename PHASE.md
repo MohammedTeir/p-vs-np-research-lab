@@ -14,7 +14,7 @@ Characterize empirical scaling of the existing SAT solvers on controlled instanc
 - A reproducible Phase 5 scaling protocol with predeclared families, sizes, ratios, seeds, budgets, and exclusion rules.
 - Formula-structure metrics independent of solver timing.
 - Scaling summaries for decisions and propagations, stratified by family, ratio, and conclusive outcome.
-- Log-log regression utilities with sample-size checks and residual diagnostics; fitted slopes are descriptive estimates, not proofs of polynomial or exponential complexity.
+- Power-law (log-log) and exponential (log-linear) regression utilities with sample-size checks and residual diagnostics; fitted parameters are descriptive estimates, not proofs of polynomial or exponential complexity.
 - Runtime distributions reported separately by runner and execution; no cross-runner pooling without a justified model.
 - Structured-family analysis kept separate from random/planted 3-SAT.
 - A report containing raw-data provenance, uncertainty, censored UNKNOWN observations, limitations, and reproducible commands.
