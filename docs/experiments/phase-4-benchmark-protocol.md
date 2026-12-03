@@ -63,11 +63,12 @@ The sampling unit is the generated formula, not an individual solver timing. The
 ## Acceptance checklist
 - [ ] Clean-checkout reproduction succeeds.
 - [ ] Raw and summary CSV artifacts are uploaded and retained.
-- [ ] Environment and parameter metadata are attached to the run.
-- [ ] All SAT models pass the independent verifier.
-- [ ] UNKNOWN counts are retained and reported.
-- [ ] Random and planted results are analyzed separately.
-- [ ] Report includes limitations and exact workflow/source commit.
+- [x] Environment and parameter metadata are attached to the run.
+- [x] All SAT models pass the independent verifier.
+- [x] UNKNOWN counts are retained and reported.
+- [x] Random and planted results are analyzed separately.
+- [x] Report includes limitations and exact workflow/source commit.
+- [x] Default matrix repeated on Ubuntu x86_64 and macOS ARM64; formula identities, outcomes, work counters, and timing distributions audited across two executions per environment (initial repeatability check only).
 
 
 ## Dedicated structured benchmark — pigeonhole principle
