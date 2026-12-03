@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         family: [random, planted]
-        runner: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-latest"]') }}
+        runner: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message || '', '[phase5-full]')) && fromJSON('["ubuntu-latest","macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,9 +61,9 @@ jobs:
       - name: Validate inputs, run experiment, and analyze scaling
         env:
           FAMILY: ${{ matrix.family }}
-          SIZES: ${{ inputs.sizes || '20,40' }}
-          RATIOS: ${{ inputs.ratios || '3.0,4.26' }}
-          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '2' }}
+          SIZES: ${{ inputs.sizes || (contains(github.event.head_commit.message || '', '[phase5-full]') && '20,40,60,80,100' || '20,40') }}
+          RATIOS: ${{ inputs.ratios || (contains(github.event.head_commit.message || '', '[phase5-full]') && '3.0,4.0,4.26,5.0' || '3.0,4.26') }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || (contains(github.event.head_commit.message || '', '[phase5-full]') && '10' || '2') }}
           BASE_SEED: ${{ inputs.base_seed || '20261203' }}
           MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
         run: |
@@ -120,9 +120,9 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           WORKFLOW_REF: ${{ github.workflow_ref }}
-          SIZES: ${{ inputs.sizes || '20,40' }}
-          RATIOS: ${{ inputs.ratios || '3.0,4.26' }}
-          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '2' }}
+          SIZES: ${{ inputs.sizes || (contains(github.event.head_commit.message || '', '[phase5-full]') && '20,40,60,80,100' || '20,40') }}
+          RATIOS: ${{ inputs.ratios || (contains(github.event.head_commit.message || '', '[phase5-full]') && '3.0,4.0,4.26,5.0' || '3.0,4.26') }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || (contains(github.event.head_commit.message || '', '[phase5-full]') && '10' || '2') }}
           BASE_SEED: ${{ inputs.base_seed || '20261203' }}
           MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
         run: |
