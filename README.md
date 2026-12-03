@@ -39,7 +39,7 @@ pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \
 
 Phase 6 focuses on **resolution proof certificates**: specify a certificate format for UNSAT proofs, implement an independent checker, prove checker soundness, and account for verification complexity.
 
-See [Phase 6 scope](PHASE.md) and the [Phase 6 protocol](docs/experiments/phase-6-proof-certificates-protocol.md). The project will distinguish proof verification from proof discovery and will not claim a resolution-size bound or a solution to P versus NP.
+See [Phase 6 scope](PHASE.md), the [Phase 6 protocol](docs/experiments/phase-6-proof-certificates-protocol.md), and the [resolution soundness proof](docs/experiments/phase-6-resolution-soundness.md). The project will distinguish proof verification from proof discovery and will not claim a resolution-size bound or a solution to P versus NP.
 
 ## Development and testing
 
