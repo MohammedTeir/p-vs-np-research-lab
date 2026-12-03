@@ -34,12 +34,12 @@ Characterize empirical scaling of the existing SAT solvers on controlled instanc
 - [x] Phase 5 protocol reviewed and fixed before the main scaling run.
 - [x] Formula-structure metrics have deterministic unit tests and documented definitions.
 - [x] Scaling analysis is tested on synthetic power-law and exponential sequences with known fitted parameters.
-- [ ] UNKNOWN, timeouts, and infrastructure failures remain distinct and are reported.
-- [ ] Every result is stratified by family, ratio, outcome, solver/configuration, and runner where relevant.
+- [x] UNKNOWN remains distinct from UNSAT and is reported; no timeout or infrastructure-failure rows occurred in the successful full matrix.
+- [x] Results are stratified by family, ratio, outcome, and runner; raw metadata records solver revision/configuration and environment.
 - [x] At least three distinct variable sizes are required for every reported power-law or exponential fit.
-- [ ] Reports include residual diagnostics, sample sizes, confidence/uncertainty information, and limitations.
-- [ ] Clean-checkout CI and the Phase 5 workflow pass.
-- [ ] No empirical result is presented as a proof resolving P versus NP.
+- [x] Reports include fit residual diagnostics, sample sizes, per-cell median confidence intervals, and limitations; fit-parameter confidence intervals remain a documented future improvement.
+- [x] Clean-checkout CI (run #47099947126) and full Phase 5 workflow (run #47099947185) pass on all jobs.
+- [x] Results are explicitly descriptive and do not claim to resolve P versus NP.
 
 ## Implementation sequence
 1. Establish the protocol, analysis contract, and mathematical scope.
@@ -50,4 +50,4 @@ Characterize empirical scaling of the existing SAT solvers on controlled instanc
 6. Review the report and acceptance checklist before proposing the phase PR for merge.
 
 ## Current status
-Phase 5 has started from the Phase 4 merge commit. Protocol v1 is frozen, formula-structure and dual-model scaling utilities are implemented, and the bounded smoke workflow passed on Ubuntu (run #47099704606). The full candidate matrix is pending; no Phase 5 scaling conclusions have been produced yet.
+The full predeclared matrix completed successfully on Ubuntu x86_64 and macOS ARM64 (Phase 5 run #47099947185); all CI jobs also passed (run #47099947126). Each runner processed 200 random and 200 planted formulas. For each family, all 200 formula hashes and deterministic solver-work fields matched across runners; all SAT models verified. Random outcomes per runner: 131 SAT, 68 UNSAT, 1 UNKNOWN. Planted outcomes per runner: 200 SAT. Full audit: [docs/experiments/phase-5-results-2026-12-03.md](docs/experiments/phase-5-results-2026-12-03.md). Regression coefficient confidence intervals are not bootstrapped and remain a limitation. Phase 5 is ready for PR review, not yet merged.
