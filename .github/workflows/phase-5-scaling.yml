@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         family: [random, planted]
-        runner: [ubuntu-latest, macos-latest]
+        runner: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
