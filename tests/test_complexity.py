@@ -123,8 +123,8 @@ def test_analyze_experiment_rows_rebuilds_and_verifies_formula_hash():
     from pnp_lab.generator import random_k_sat
 
     clauses = random_k_sat(4, 8, 3, 77)
-    canonical = ("p cnf 4 8\\n"
-        + "".join(" ".join(map(str, clause)) + " 0\\n" for clause in clauses))
+    canonical = ("p cnf 4 8\n"
+        + "".join(" ".join(map(str, clause)) + " 0\n" for clause in clauses))
     row = {"family": "random", "variables": "4", "clauses": "8",
         "ratio": "2.0", "k": "3", "seed": "77",
         "formula_sha256": hashlib.sha256(canonical.encode("ascii")).hexdigest(),
@@ -144,4 +144,22 @@ def test_analyze_experiment_rows_rejects_formula_hash_mismatch():
         "formula_sha256": "bad-hash", "status": "SAT",
         "decisions": "2", "propagations": "3", "model_verified": "True"}
     with pytest.raises(ValueError, match="formula hash mismatch"):
+        analyze_experiment_rows([row])
+
+
+
+def test_analyze_experiment_rows_rejects_unverified_sat_model():
+    import hashlib
+    from pnp_lab.complexity import analyze_experiment_rows
+    from pnp_lab.generator import random_k_sat
+
+    clauses = random_k_sat(4, 8, 3, 77)
+    canonical = ("p cnf 4 8\n"
+        + "".join(" ".join(map(str, clause)) + " 0\n" for clause in clauses))
+    row = {"family": "random", "variables": "4", "clauses": "8",
+        "ratio": "2.0", "k": "3", "seed": "77",
+        "formula_sha256": hashlib.sha256(canonical.encode("ascii")).hexdigest(),
+        "status": "SAT", "decisions": "2", "propagations": "3",
+        "model_verified": "False"}
+    with pytest.raises(ValueError, match="not independently verified"):
         analyze_experiment_rows([row])
