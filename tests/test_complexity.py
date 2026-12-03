@@ -4,6 +4,7 @@ import pytest
 
 from pnp_lab.complexity import (
     fit_log_log_scaling,
+    fit_log_linear_scaling,
     formula_structure,
     summarize_scaling_rows,
 )
@@ -66,6 +67,9 @@ def test_log_log_fit_recovers_exponential_curve_shape_as_empirical_slope():
     result = fit_log_log_scaling(sizes, [2**n for n in sizes])
     assert result["slope"] > 10
     assert result["points"] == 4
+    exponential = fit_log_linear_scaling(sizes, [2**n for n in sizes])
+    assert math.isclose(exponential["rate"], math.log(2), rel_tol=1e-12)
+    assert math.isclose(exponential["r_squared"], 1.0, abs_tol=1e-12)
 
 
 @pytest.mark.parametrize(
@@ -114,6 +118,7 @@ def test_fit_scaling_summaries_separates_outcomes_and_censors_unknown():
     assert sat["fit_status"] == "descriptive_fit"
     assert math.isclose(sat["slope"], 2.0, rel_tol=1e-12)
     assert sat["points"] == 3
+    assert sat["exponential_rate"] is not None
     assert unknown["fit_status"] == "excluded_censored_unknown"
     assert unknown["slope"] is None
 
@@ -164,3 +169,13 @@ def test_analyze_experiment_rows_rejects_unverified_sat_model():
         "model_verified": "False"}
     with pytest.raises(ValueError, match="not independently verified"):
         analyze_experiment_rows([row])
+
+
+
+@pytest.mark.parametrize(
+    "xs,ys",
+    [([1, 2], [1, 2]), ([1, 1, 1], [1, 2, 3]), ([1, 2, 3], [1, 0, 3])],
+)
+def test_log_linear_fit_rejects_insufficient_or_nonpositive_inputs(xs, ys):
+    with pytest.raises(ValueError):
+        fit_log_linear_scaling(xs, ys)
