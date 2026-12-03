@@ -48,7 +48,7 @@ Preserve one row per generated formula with:
 2. Publish SAT/UNSAT/UNKNOWN counts for every family/size/ratio cell.
 3. Summarize decisions and propagations by family, ratio, variable count, and conclusive outcome. Keep UNKNOWN counts visible; do not include budget-censored UNKNOWN work as completed-solve observations in log-log fits.
 4. Report per-cell median, quantiles, and uncertainty. The formula is the sampling unit; repeated measurements of one formula are not independent formulas.
-5. Fit descriptive log-log models to positive median work-counter values across at least three distinct variable counts. Report slope, intercept, R-squared, point count, and residual diagnostics. Do not label a slope as a proven complexity exponent.
+5. Fit two descriptive models to positive median work-counter values across at least three distinct variable counts: a power-law model using log-log regression and an exponential model using log-linear regression. Report each model's parameters, R-squared, point count, and log-space residual RMSE. Both models use log(work) as the response, so their diagnostics can be compared within the same dataset; neither fitted model proves an asymptotic bound. Do not label a fitted parameter as a proven complexity exponent.
 6. Keep runtime summaries stratified by runner and execution. Never treat cross-runner timing differences as algorithmic complexity.
 7. Examine structural metrics as correlates, not causal explanations. Avoid univariate claims when size, density, and family are confounded.
 
@@ -67,7 +67,7 @@ SAT is NP-complete. A polynomial-time algorithm for SAT would imply P = NP. Slow
 - If a status class is absent in a cell, report it as absent rather than synthesizing a zero-valued observation.
 
 ## Reproduction
-The Phase 5 analysis primitives live in `python/pnp_lab/complexity.py` and are covered by `tests/test_complexity.py`. Run the experiment matrix, then rebuild and verify formula hashes while generating structure/scaling tables:
+The Phase 5 analysis primitives live in `python/pnp_lab/complexity.py` and are covered by `tests/test_complexity.py`. The analysis compares a power-law fit (log-log) with an exponential fit (log-linear), and records both residual diagnostics. The variable-occurrence histogram includes declared-but-unused variables as degree-zero entries. Run the experiment matrix, then rebuild and verify formula hashes while generating structure/scaling tables:
 
 ```bash
 pnp-lab experiment --vars 20,40,60,80,100 --ratios 3.0,4.0,4.26,5.0 \\
@@ -80,4 +80,4 @@ pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \\
   --fits-out results/phase-5-fits.csv
 ```
 
-The manually dispatched [Phase 5 Complexity Scaling workflow](../../.github/workflows/phase-5-scaling.yml) runs random and planted families separately on Ubuntu and macOS, and uploads raw data, formula structure, scaling summaries, fits, and metadata.
+The [Phase 5 Complexity Scaling workflow](../../.github/workflows/phase-5-scaling.yml) runs a bounded two-size smoke matrix on phase-branch pushes and exposes the full candidate matrix through manual dispatch. It runs random and planted families separately on Ubuntu and macOS, and uploads raw data, formula structure, scaling summaries, fits, and metadata.
