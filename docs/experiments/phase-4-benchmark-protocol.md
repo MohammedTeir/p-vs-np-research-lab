@@ -61,8 +61,8 @@ The summary CSV reports percentile-bootstrap 95% confidence intervals for the me
 The sampling unit is the generated formula, not an individual solver timing. The Phase 4 matrix runs one solve per formula; do not treat repeated measurements of the same formula as independent samples. With only 10 formulas per cell by default, intervals can be coarse and unstable. They quantify sampling uncertainty under the observed generator/cell and do not account for generator misspecification, solver implementation bias, host-to-host variation, or other systematic effects. A narrow interval is not evidence of a general complexity result. For runtime in particular, collect repeated independent runs across machines before making hardware-independent claims.
 
 ## Acceptance checklist
-- [ ] Clean-checkout reproduction succeeds.
-- [ ] Raw and summary CSV artifacts are uploaded and retained.
+- [x] Clean-checkout reproduction succeeds (CI and all four benchmark matrix jobs install from a fresh checkout and pass).
+- [x] Raw and summary CSV artifacts are uploaded and retained (four family/runner artifacts verified in workflow run #47094357026).
 - [x] Environment and parameter metadata are attached to the run.
 - [x] All SAT models pass the independent verifier.
 - [x] UNKNOWN counts are retained and reported.
@@ -86,3 +86,21 @@ pnp-lab pigeonhole-benchmark --pigeons 2,3,4,5,6,7,8 \
 For each pigeon count p and offset d, the runner generates h = p + d holes. Offset -1 creates the pigeonhole-principle UNSAT instance (p > h); offset 0 supplies a SAT control (p = h). The exact dimensions are retained in every raw row and are never pooled across sizes. Each row records p, h, variable/clause counts, canonical DIMACS SHA-256, solver status, runtime, decisions, propagations, and independent SAT-model verification. UNKNOWN remains a distinct outcome when the decision budget is exhausted.
 
 The dedicated `phase-4-structured-benchmark.yml` workflow accepts bounded dimensions, runs the complete test suite, and uploads raw CSV, dimension-level status counts, and environment/run metadata. The runner records one solve per generated formula; runtime remains an environment-specific observation. This suite is not evidence of general SAT complexity and must not be merged into the 3-SAT ratio summaries.
+
+
+## Final artifact audit — workflow run #47094357026
+
+All four default-matrix jobs completed successfully on source commit `63790e0aba9e8c2dfcf2e82b49aca83a1f803f3e`. The raw CSV and summary CSV artifacts were downloaded and inspected:
+
+| Family / runner | Rows | SAT | UNSAT | UNKNOWN | Verified SAT models | Unique formula hashes |
+|---|---:|---:|---:|---:|---:|---:|
+| Random / Ubuntu | 200 | 129 | 69 | 2 | 129 | 200 |
+| Random / macOS | 200 | 129 | 69 | 2 | 129 | 200 |
+| Planted / Ubuntu | 200 | 200 | 0 | 0 | 200 | 200 |
+| Planted / macOS | 200 | 200 | 0 | 0 | 200 | 200 |
+
+For each family, the two runner artifacts match on all 200 formula hashes, seeds, dimensions, statuses, decisions, propagations, and model-verification values. The artifacts contain the expected 20 summary groups per family and retain the per-cell bootstrap intervals.
+
+The CI artifact `phase-4-pigeonhole-smoke` from the same commit was also downloaded and inspected: 10 cases total, comprising five SAT controls and five UNSAT cases; all five SAT models verified. This remains a smoke suite, not a scaling study.
+
+Artifact references: [random/macOS](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47094357026), [random/Ubuntu](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47094357026), [planted/macOS](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47094357026), [planted/Ubuntu](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47094357026), and [pigeonhole smoke artifact](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47094357039).
