@@ -2,7 +2,7 @@
 
 ## Status
 
-Initial protocol frozen for the Phase 6 checker implementation. Any semantic change must be recorded with a rationale and corresponding test updates.
+Protocol for the Phase 6 checker implementation. Any semantic change must be recorded with a rationale and corresponding test updates.
 
 ## 1. Research question
 
@@ -17,7 +17,8 @@ A variable is a positive integer. A literal is a signed nonzero integer: positiv
 The empty clause, written {}, is false under every assignment. A tautological clause contains both i and -i and is true under every assignment.
 
 For clauses A and B and pivot variable x, if x belongs to A and -x belongs to B, their resolvent is:
-  (A \ {x}) union (B \ {-x}).
+
+  (A \\ {x}) union (B \\ {-x}).
 
 The symmetric orientation is also permitted. The pivot is a variable identifier, not a signed literal.
 
@@ -28,16 +29,16 @@ The certificate is an ordered sequence of lines. Each line is exactly one of:
 - Input line: identifies an existing input-clause index.
 - Resolution line: identifies two strictly earlier certificate-line indices and a pivot variable.
 
-Certificate line indices are zero-based in the serialized representation unless the implementation chooses another convention before freeze; the chosen convention must be explicit and consistent.
+Certificate line indices and input-clause indices are zero-based.
 
 For every resolution line, the checker must:
-1. Confirm both parent indices exist and are strictly earlier than the current line.
-2. Confirm the first parent contains either x or -x and the second contains its complement, in one of the permitted orientations.
-3. Compute the resolvent from the actual parent clauses.
-4. Compare it with the clause claimed by the certificate, if clauses are serialized on derived lines.
-5. Reject malformed literals, zero, invalid variable identifiers, and invalid references.
 
-The final certificate line must be the empty clause. A certificate ending in a nonempty clause is not a refutation.
+1. Confirm both parent indices exist and are strictly earlier than the current line.
+2. Confirm the parent clauses contain complementary occurrences of the specified positive pivot variable, in either permitted orientation.
+3. Compute the resolvent from the actual parent clauses.
+4. Reject malformed literals, zero, invalid variable identifiers, and invalid references.
+
+The certificate does **not** serialize a claimed derived clause. The checker computes every resolvent itself; therefore there is no caller-supplied derived clause to compare against. The final certificate line must be the empty clause. A certificate ending in a nonempty clause is not a refutation.
 
 The implemented JSON document has exactly one top-level field, `steps`, containing an array. Each step has one of these exact shapes:
 
@@ -51,7 +52,7 @@ The implemented JSON document has exactly one top-level field, `steps`, containi
 }
 ```
 
-Input-clause indices and certificate-line indices are zero-based. Input references point to the original DIMACS clause order. A resolution step stores only its two earlier parent-line indices and positive pivot variable; the checker computes the resolvent itself, so a certificate cannot supply a false derived clause. Extra or missing fields are rejected.
+Input references point to the original DIMACS clause order. A resolution step stores only its two earlier parent-line indices and positive pivot variable. Extra or missing fields are rejected.
 
 The implementation normalizes clauses to sets of unique signed literals. Duplicate literals are removed. Tautological clauses are retained as valid clauses and are not silently simplified. Literal zero and variables outside the declared DIMACS range are rejected.
 
@@ -59,46 +60,50 @@ The implementation normalizes clauses to sets of unique signed literals. Duplica
 
 **Soundness theorem.** If the checker accepts a certificate pi for CNF formula F, then F is unsatisfiable.
 
-Proof plan:
-- Base case: every input line is a clause of F, hence is entailed by F.
-- Inductive step: assume both parent clauses C and D are entailed by F. Every assignment satisfying F satisfies C and D. If it falsified the resolvent, it would falsify every non-pivot literal in C and D; because the parents contain complementary pivot literals, whichever truth value x has, one parent would be false. Contradiction. Thus F entails the resolvent.
-- Final step: the empty clause is false under every assignment. Since F entails it, no assignment satisfies F.
+Proof:
 
-The final written proof must spell out the assignment argument and all inference orientations.
+- **Base case:** every input line is checked against an actual clause of F, hence F entails that line.
+- **Inductive step:** assume both parent clauses C and D are entailed by F. Every assignment satisfying F satisfies C and D. Write the parents, in one permitted orientation, as C' OR x and D' OR not-x. If an assignment falsified the resolvent C' OR D', all literals in C' and D' would be false. If x were false, C would be false; if x were true, D would be false. Either case contradicts satisfaction of both parents. Thus F entails the computed resolvent. The other pivot orientation is symmetric.
+- **Final step:** acceptance requires the last computed clause to be empty. The empty clause is false under every assignment. Since F entails it, F has no satisfying assignment.
+
+The full proof and implementation correspondence are recorded in [phase-6-resolution-soundness.md](phase-6-resolution-soundness.md).
 
 **Completeness context.** Propositional resolution is refutation-complete: every unsatisfiable finite propositional CNF has a resolution refutation. This is established background, not a novel Phase 6 result. The implementation is not required to find such a refutation in polynomial time or produce a short one.
 
 ## 5. Complexity accounting
 
-Let L be the total number of literal occurrences in the input formula, S the total number of literal occurrences written across certificate clauses (if derived clauses are serialized), and R the number of resolution steps.
+Let L be the total number of literal occurrences in the input formula and R the number of certificate lines. The checker stores normalized input clauses and derived clauses as Python frozensets, with certificate lines in an indexed list. Parent lookup is direct list indexing. Pivot membership and set union/difference use hash-set operations; their practical bounds are expected-time, not deterministic worst-case constant-time.
 
-The current checker stores normalized clauses as Python frozensets and derived clauses in an indexed list. Parent lookup is direct list indexing. Pivot membership and set union/difference use hash-set operations; their practical bounds are expected-time, not deterministic worst-case constant-time.
+Every derived clause contains only literals inherited from its two parent clauses, and therefore has at most L distinct literals. Under the usual expected hash-table model, the checker performs O(L + R*L) set-processing work and stores O(L + R*L) clause data, in addition to O(R) certificate metadata. This is a bound in terms of the input literal count and certificate length, not a claim that every UNSAT formula has a short certificate. Parsing costs and the bit lengths of encoded integer literals must be included in a more detailed bit-complexity accounting.
 
-Let L be the total number of input literal occurrences and R the number of certificate lines. Each derived clause contains only literals inherited from input clauses, so its size is at most L. The checker therefore performs expected O(L + R*L) set-processing work and stores O(L + R*L) clause data, in addition to O(R) certificate metadata, under the usual expected hash-table model. The report must state this model explicitly; it must not advertise a deterministic worst-case linear bound for Python set operations. Parsing costs and integer bit lengths must be included in a more detailed implementation-level accounting.
+## 6. Test coverage and remaining test opportunities
 
-## 6. Test strategy
+The current automated tests cover:
 
-- Unit tests for both pivot orientations.
-- Tests for missing pivot, same-sign pivots, invalid/forward parent references, out-of-range input-clause references, empty parent clauses, duplicate literals, tautologies, and wrong claimed resolvents.
-- Positive hand-constructed refutations, including the contradictory unit clauses (x) and (not-x).
-- Bounded exhaustive generation of small CNFs and assignments to cross-check semantic UNSAT status.
-- Mutation tests that alter a pivot, parent index, or final clause and must be rejected.
+- Both pivot orientations.
+- A contradictory pair of unit clauses and an input empty clause.
+- Duplicate-literal normalization.
+- Invalid or missing complementary pivot occurrences, out-of-range and zero pivots, boolean pivots, and invalid parent indices.
+- Out-of-range input-clause references and a nonempty final clause.
+- Unknown step kinds, extra fields, invalid literals, and invalid variable counts.
+- Bounded exhaustive semantic cross-checking for two-variable CNFs.
+
+Additional useful hardening tests include explicit tautological-parent cases, malformed top-level JSON payloads, and mutation-based certificate rejection. These are test opportunities, not claims that the current suite already covers them.
 
 Important: a checker rejecting a proposed certificate means only that this certificate is invalid. It does not mean the formula is SAT. Failure to find a refutation is not a satisfiability result.
 
-## 7. References to verify and cite in the research note
+## 7. References
 
-- J. A. Robinson, “A Machine-Oriented Logic Based on the Resolution Principle,” *Journal of the ACM* 12(1), 1965. Foundational resolution paper.
-- S. A. Cook, “The Complexity of Theorem-Proving Procedures,” *Proceedings of the Third Annual ACM Symposium on Theory of Computing*, 1971. Foundational NP-completeness result.
-- Do not add secondary references until author, title, venue, pages, and DOI are checked against a publisher or proceedings record.
+1. J. A. Robinson, “A Machine-Oriented Logic Based on the Resolution Principle,” *Journal of the ACM*, 12(1), 23–41, January 1965. DOI: [10.1145/321250.321253](https://doi.org/10.1145/321250.321253). Foundational paper introducing the resolution principle and proving completeness for the presented first-order proof system.
+2. S. A. Cook, “The Complexity of Theorem-Proving Procedures,” in *Proceedings of the Third Annual ACM Symposium on Theory of Computing (STOC ’71)*, 151–158, 1971. DOI: [10.1145/800157.805047](https://doi.org/10.1145/800157.805047). Foundational complexity result; it is not a proof-complexity lower bound for the resolution certificates implemented here.
 
-The final bibliography must verify exact metadata and distinguish primary sources from explanatory references.
+Bibliographic metadata (authors, title, venue, volume/issue where applicable, pages, year, and DOI) was checked against the ACM publication records and corroborating bibliographic records. These references provide historical context; the checker soundness theorem is proved directly in the accompanying mathematical note.
 
 ## 8. Claims this phase may make
 
 - The checker accepts exactly certificates satisfying the implemented resolution-certificate grammar.
 - Accepted certificates imply UNSAT, subject to the proved soundness theorem and correct implementation.
-- Verification has the stated polynomial bound for the chosen encoding and data structures.
+- Verification has the stated expected polynomial bound for the chosen encoding and data structures.
 - Resolution refutations exist for all unsatisfiable propositional CNFs by the established completeness theorem.
 
 ## 9. Claims this phase must not make
