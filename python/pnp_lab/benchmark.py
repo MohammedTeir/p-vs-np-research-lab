@@ -1,5 +1,6 @@
 """Reproducible, lightweight benchmarks for the Phase 2 DPLL solver."""
 import csv
+import hashlib
 import math
 from pathlib import Path
 from time import perf_counter_ns
@@ -11,7 +12,7 @@ from .verifier import verify_assignment
 
 CSV_FIELDS = (
     "family", "variables", "clauses", "k", "seed", "repeat",
-    "status", "runtime_ms", "decisions", "propagations", "model_verified",
+    "formula_sha256", "status", "runtime_ms", "decisions", "propagations", "model_verified",
 )
 
 
@@ -62,6 +63,12 @@ def run_benchmarks(
         else:
             clauses = random_k_sat(n_vars, n_clauses, k, instance_seed)
 
+        canonical_formula = (
+            f"p cnf {n_vars} {len(clauses)}\n"
+            + "".join(" ".join(map(str, clause)) + " 0\n" for clause in clauses)
+        )
+        formula_sha256 = hashlib.sha256(canonical_formula.encode("ascii")).hexdigest()
+
         for repeat in range(1, repeats + 1):
             started = perf_counter_ns()
             result = solve(clauses, n_vars, max_decisions=max_decisions)
@@ -78,6 +85,7 @@ def run_benchmarks(
                 "k": k,
                 "seed": instance_seed,
                 "repeat": repeat,
+                "formula_sha256": formula_sha256,
                 "status": result.status,
                 "runtime_ms": f"{elapsed_ms:.6f}",
                 "decisions": result.decisions,
