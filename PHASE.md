@@ -131,7 +131,7 @@ Build a reproducible benchmark harness for controlled comparisons across SAT ins
 ## Current limitations
 - The first increment reuses the existing Python DPLL experiment engine.
 - Added a deterministic pigeonhole-principle CNF generator, a dedicated structured benchmark runner and CLI, CSV summaries, canonical formula hashes, independent SAT-model verification, and a separate manual GitHub Actions artifact workflow. The default dimensions include both UNSAT cases (p pigeons, p−1 holes) and SAT controls (p pigeons, p holes).
-- Cross-machine comparisons are not implemented yet.
+- Cross-runner comparison is now implemented for the default matrix (Ubuntu x86_64 and macOS ARM64); one execution per environment is exploratory and independent repetitions remain outstanding.
 - Added deterministic percentile-bootstrap 95% confidence intervals for cell medians (runtime, decisions, propagations), using formula-level resampling and 2,000 resamples. These intervals describe within-cell sampling uncertainty only; they do not capture cross-machine variation or systematic generator/solver bias.
 - The manual workflow_dispatch workflow becomes runnable from the Actions UI after the workflow is present on the repository's default branch. The PR CI validates code and tests but does not execute this manual workflow.
 
@@ -150,3 +150,16 @@ The default random/planted matrix completed successfully in GitHub Actions run [
 - CI passed Python tests and C++ build/test jobs on Ubuntu and macOS in run [#46934273067](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273067).
 
 The results characterize this solver, generator implementation, finite corpus, decision budget, and hosted Linux environment only. Cross-machine benchmark repetitions remain outstanding. These results do not establish a general SAT phase-transition threshold, asymptotic complexity, or a resolution of P versus NP.
+
+
+## Phase 4 — cross-runner audit completed
+
+Workflow run [#46940438857](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46940438857), source commit `d8e70873135ddf7da7f1d4ec5bc98d9bce79fda8`, completed all four benchmark jobs successfully after the macOS random job was re-run (attempt 4).
+
+- Random 3-SAT: 200/200 exact formula-hash matches across Ubuntu x86_64 and macOS ARM64; all 200 statuses, decisions, and propagation counts match. Both return 129 SAT, 69 UNSAT, 2 UNKNOWN; all 129 SAT models verified on each runner.
+- Planted 3-SAT: 200/200 exact formula-hash matches; all statuses, decisions, and propagation counts match. All 200 SAT models verified on each runner.
+- Random median runtimes: Ubuntu 14.175 ms, macOS 23.494 ms; median paired runtime ratio 1.471×.
+- Planted median runtimes: Ubuntu 8.014 ms, macOS 12.566 ms; median paired runtime ratio 1.654×.
+- CI [#46941135344](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46941135344) passed.
+
+The exact cross-runner outcome/work-counter equivalence is established for this finite corpus. Runtime comparisons remain exploratory because there is only one execution per environment and the runner architectures differ. Independent repeated runs are still needed. Full tables and provenance are in `docs/experiments/phase-4-results-2026-12-02.md`.

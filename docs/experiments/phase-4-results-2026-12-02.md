@@ -72,9 +72,40 @@ The random/planted benchmark workflow passed both family jobs and uploaded separ
 - [Random artifact](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273072)
 - [Planted artifact](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46934273072)
 
+## Cross-runner comparison (workflow run #46940438857, attempt 4)
+
+The same deterministic seed schedule was executed on Ubuntu x86_64 and macOS ARM64. The macOS random job was initially cancelled, then successfully re-run as attempt 4. All four matrix jobs ultimately completed successfully.
+
+### Random 3-SAT
+
+- Source commit: `d8e70873135ddf7da7f1d4ec5bc98d9bce79fda8`.
+- Ubuntu: Linux x86_64, Python 3.12.16; macOS: macOS 26.7.2 ARM64, Python 3.12.10.
+- Both artifacts contain 200 formulas and 200 unique formula hashes; the hash sets, seeds, variables, clause counts, and ratios match exactly.
+- All 200 outcomes, decision counts, and propagation counts match exactly across runners.
+- Both environments returned 129 SAT, 69 UNSAT, and 2 UNKNOWN. All 129 SAT models passed independent verification on each runner.
+- The two UNKNOWN cases are the same 100-variable formulas at ratios 4.00 and 4.26; both reached the 2,000-decision budget.
+
+| Runtime metric | Ubuntu x86_64 | macOS ARM64 |
+|---|---:|---:|
+| Median runtime | 14.175 ms | 23.494 ms |
+| P90 runtime | 596.590 ms | 911.792 ms |
+
+The median paired macOS/Ubuntu runtime ratio was 1.471× (p10 0.838×, p90 2.148×); macOS was slower in 158/200 paired formulas and faster in 42/200. By variable count, the paired median ratios were 0.848× (20), 1.667× (40), 1.385× (60), 1.486× (80), and 1.519× (100).
+
+### Planted 3-SAT
+
+The same run also completed the planted family on both environments:
+- 200/200 formulas were SAT on each runner, and every SAT model passed independent verification.
+- Formula hashes, seeds, outcomes, decisions, and propagations matched exactly across all 200 paired formulas.
+- Median runtime was 8.014 ms on Ubuntu and 12.566 ms on macOS; the median paired runtime ratio was 1.654×. macOS was slower in 193/200 paired cases.
+
+### Interpretation
+
+These cross-runner checks establish deterministic equivalence of solver outcomes and work counters for the tested formulas. Runtime observations are from one run per environment, on different CPU architectures and Python builds. They are exploratory, not a stable hardware ranking or a general performance claim. Additional independent runs per environment are needed to characterize runner variability. Do not pool runtimes across environments.
+
 ## Remaining work and limitations
 
-1. Repeat the same benchmark protocol on a genuinely different machine/environment and retain separate metadata; do not pool runtimes across environments without stratification.
+1. Add independent repeat runs per environment (and preferably more formulas per cell) before making stable timing comparisons; keep environment strata separate.
 2. Consider more independent formulas per cell before drawing stable distributional conclusions.
 3. Extend the solver/configuration comparison only after preserving identical formulas and validating equivalent outcomes.
 4. Keep UNKNOWN, timeouts, and infrastructure failures distinct from UNSAT.
