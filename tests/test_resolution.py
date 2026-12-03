@@ -150,10 +150,8 @@ def _build_small_resolution_refutation(clauses, n_vars):
 def test_bounded_exhaustive_two_variable_cnf_semantics():
     # Each variable is absent, positive, or negative: all 3^2 non-tautological clauses.
     possible_clauses = [
-        tuple(lits)
-        for lits in itertools.product((0, 1, -1), repeat=2)
-        for clause in [tuple((i + 1) * sign for i, sign in enumerate(lits) if sign)]
-        if True
+        tuple((i + 1) * sign for i, sign in enumerate(signs) if sign)
+        for signs in itertools.product((0, 1, -1), repeat=2)
     ]
     for selected in itertools.product((False, True), repeat=len(possible_clauses)):
         formula = [clause for clause, include in zip(possible_clauses, selected) if include]
