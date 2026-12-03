@@ -1,7 +1,7 @@
 # Phase 5 — Complexity Analysis Protocol
 
 ## Status
-**Protocol v1 frozen for the main scaling run.** The candidate matrix and analysis/exclusion rules are fixed below. The initial smoke run validated the pipeline; the full matrix is the next execution.
+**Protocol v1 was frozen before the main run.** The predeclared full matrix completed successfully on Ubuntu and macOS; see [Phase 5 full scaling results](phase-5-results-2026-12-03.md) for the audit.
 
 ## Objective
 Measure how the current deterministic Python DPLL implementation's solver work changes across controlled SAT formula families and sizes. This is an empirical algorithm study, not a proof of an asymptotic upper or lower bound.
@@ -23,7 +23,7 @@ The initial candidate matrix reuses Phase 4's reproducible generator design:
 - Decision budget: 2,000 per formula.
 - Families: random and planted, executed and analyzed independently.
 
-This is a starting matrix, not a claim that these sizes or sample counts are sufficient. The main run must not begin until the protocol and resource limits are reviewed. A bounded smoke run should validate code and artifacts first.
+This was the predeclared candidate matrix. The bounded smoke run validated the pipeline before the full matrix was launched. The full-run results are reported separately; the selected sizes and sample counts do not establish asymptotic behavior.
 
 ## Required raw fields
 Preserve one row per generated formula with:
@@ -95,3 +95,18 @@ The bounded push-triggered smoke matrix completed successfully on Ubuntu for bot
 - The Python test suite passed inside the workflow before running the matrix.
 
 This smoke sample is a pipeline check only. Its SAT outcomes and two sizes are not used as Phase 5 scaling evidence. The full candidate matrix remains pending.
+
+
+## Full matrix results — workflow run #47099947185
+
+The predeclared full matrix completed successfully on both Ubuntu x86_64 and macOS ARM64. CI run #47099947126 also completed successfully on all four jobs. The full audit, including artifact inventory and cross-runner comparisons, is documented in [Phase 5 full scaling results](phase-5-results-2026-12-03.md).
+
+- Random, each runner: 200 formulas; 131 SAT, 68 UNSAT, 1 UNKNOWN; all 131 SAT models independently verified.
+- Planted, each runner: 200 formulas; all 200 SAT and independently verified.
+- Formula hashes, seeds, dimensions, outcomes, decisions, propagations, and model-verification flags match exactly across runners for each family.
+- Structural metrics, scaling CSVs, and fit CSVs also match exactly after excluding runtime from structural-row comparisons.
+- Runtime and its confidence intervals remain runner-specific and are not pooled.
+- Per-cell medians, p90 values, and 95% confidence intervals are present in experiment summaries. Regression coefficient confidence intervals are not currently bootstrapped and remain a stated limitation.
+- UNKNOWN remains separate from UNSAT and is excluded from completed-solve fits. No timeout or infrastructure-failure rows were recorded.
+
+These finite experiments provide reproducibility and descriptive algorithm measurements only; they do not prove P = NP or P != NP.
