@@ -155,3 +155,86 @@ def summarize_scaling_rows(rows, metric: str = "decisions") -> list[dict]:
             "median_" + metric: median(values) if values else None,
         })
     return summaries
+
+
+def fit_scaling_summaries(summaries, metric: str = "decisions") -> list[dict]:
+    """Fit log-log curves within family/ratio/status strata; UNKNOWN is censored."""
+    if metric not in {"decisions", "propagations"}:
+        raise ValueError("metric must be 'decisions' or 'propagations'")
+    groups = {}
+    for row in summaries:
+        key = (row["family"], str(row["ratio"]), row["status"])
+        groups.setdefault(key, []).append(row)
+    results = []
+    for (family, ratio, status), group in sorted(groups.items()):
+        base = {"family": family, "ratio": ratio, "status": status, "metric": metric}
+        if status == "UNKNOWN":
+            results.append({**base, "fit_status": "excluded_censored_unknown",
+                "points": 0, "slope": None, "intercept": None,
+                "r_squared": None, "rmse_log_space": None})
+            continue
+        pairs = sorted((int(row["variables"]), float(row["median_" + metric]))
+            for row in group if row["median_" + metric] is not None
+            and float(row["median_" + metric]) > 0)
+        if len({x for x, _ in pairs}) < 3:
+            results.append({**base, "fit_status": "insufficient_positive_sizes",
+                "points": len(pairs), "slope": None, "intercept": None,
+                "r_squared": None, "rmse_log_space": None})
+            continue
+        fit = fit_log_log_scaling([x for x, _ in pairs], [y for _, y in pairs])
+        residuals = fit["residuals_log_space"]
+        results.append({**base, "fit_status": "descriptive_fit",
+            "points": fit["points"], "sizes": ",".join(str(x) for x, _ in pairs),
+            "slope": fit["slope"], "intercept": fit["intercept"],
+            "r_squared": fit["r_squared"],
+            "rmse_log_space": math.sqrt(mean(value * value for value in residuals))})
+    return results
+
+
+def analyze_experiment_rows(rows: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """Rebuild Phase 4/5 formulas, verify their hashes, and derive analysis tables."""
+    import hashlib
+    import json
+    from .generator import planted_k_sat, random_k_sat
+
+    structural_rows, normalized_rows = [], []
+    structure_fields = (
+        "literal_occurrences", "distinct_variables", "max_clause_width",
+        "mean_clause_width", "empty_clauses", "unit_clauses", "binary_clauses",
+        "clause_width_histogram", "positive_literal_occurrences",
+        "negative_literal_occurrences", "polarity_imbalance",
+        "mean_variable_occurrences", "max_variable_occurrences",
+        "primal_graph_edges", "primal_graph_density",
+    )
+    for source in rows:
+        family, n_vars = str(source["family"]), int(source["variables"])
+        n_clauses, k, seed = int(source["clauses"]), int(source["k"]), int(source["seed"])
+        if family == "random":
+            clauses = random_k_sat(n_vars, n_clauses, k, seed)
+        elif family == "planted":
+            clauses, _ = planted_k_sat(n_vars, n_clauses, k, seed)
+        else:
+            raise ValueError(f"unsupported formula family: {family}")
+        canonical = (f"p cnf {n_vars} {len(clauses)}\\n"
+            + "".join(" ".join(map(str, clause)) + " 0\\n" for clause in clauses))
+        actual_hash = hashlib.sha256(canonical.encode("ascii")).hexdigest()
+        expected_hash = str(source["formula_sha256"])
+        if actual_hash != expected_hash:
+            raise ValueError(f"formula hash mismatch for family={family}, seed={seed}: "
+                f"expected {expected_hash}, rebuilt {actual_hash}")
+        features = formula_structure(clauses, n_vars)
+        enriched = dict(source)
+        for field in structure_fields:
+            value = features[field]
+            enriched[field] = json.dumps(value, sort_keys=True) if field == "clause_width_histogram" else value
+        structural_rows.append(enriched)
+        normalized = dict(source)
+        normalized.update({"variables": n_vars, "ratio": str(source["ratio"]),
+            "decisions": int(source["decisions"]), "propagations": int(source["propagations"])})
+        normalized_rows.append(normalized)
+
+    decisions = summarize_scaling_rows(normalized_rows, "decisions")
+    propagations = summarize_scaling_rows(normalized_rows, "propagations")
+    return (structural_rows, decisions + propagations,
+        fit_scaling_summaries(decisions, "decisions")
+        + fit_scaling_summaries(propagations, "propagations"))
