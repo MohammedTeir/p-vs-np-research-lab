@@ -55,6 +55,11 @@ def main():
     structured.add_argument("--out", required=True)
     structured.add_argument("--summary-out", required=True)
     structured.add_argument("--metadata-out", required=True)
+    analyze = sub.add_parser("complexity-analyze")
+    analyze.add_argument("--input", required=True, help="Phase 4/5 raw experiment CSV")
+    analyze.add_argument("--structure-out", required=True)
+    analyze.add_argument("--scaling-out", required=True)
+    analyze.add_argument("--fits-out", required=True)
     args = parser.parse_args()
 
     if args.command == "generate":
@@ -128,6 +133,34 @@ def main():
         print(f"Raw CSV: {args.out}")
         print(f"Summary CSV: {args.summary_out}")
         print(f"Metadata JSON: {args.metadata_out}")
+    elif args.command == "complexity-analyze":
+        import csv
+        from .complexity import analyze_experiment_rows
+
+        with open(args.input, encoding="utf-8", newline="") as stream:
+            raw_rows = list(csv.DictReader(stream))
+        if not raw_rows:
+            parser.error("input CSV contains no experiment rows")
+        structural, scaling, fits = analyze_experiment_rows(raw_rows)
+
+        def write_rows(rows, path):
+            target = Path(path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fields = list(dict.fromkeys(key for row in rows for key in row))
+            with target.open("w", encoding="utf-8", newline="") as output:
+                writer = csv.DictWriter(output, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(rows)
+
+        write_rows(structural, args.structure_out)
+        write_rows(scaling, args.scaling_out)
+        write_rows(fits, args.fits_out)
+        print(f"Formula structure rows: {len(structural)}")
+        print(f"Scaling summary rows: {len(scaling)}")
+        print(f"Scaling fit rows: {len(fits)}")
+        print(f"Structure CSV: {args.structure_out}")
+        print(f"Scaling CSV: {args.scaling_out}")
+        print(f"Fits CSV: {args.fits_out}")
     elif args.command == "solve":
         n, clauses = read_dimacs(args.file)
         result = solve(clauses, n, max_decisions=args.max_decisions)
