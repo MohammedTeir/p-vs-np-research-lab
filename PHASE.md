@@ -131,7 +131,7 @@ Build a reproducible benchmark harness for controlled comparisons across SAT ins
 ## Current limitations
 - The first increment reuses the existing Python DPLL experiment engine.
 - Added a deterministic pigeonhole-principle CNF generator, a dedicated structured benchmark runner and CLI, CSV summaries, canonical formula hashes, independent SAT-model verification, and a separate manual GitHub Actions artifact workflow. The default dimensions include both UNSAT cases (p pigeons, p−1 holes) and SAT controls (p pigeons, p holes).
-- Cross-runner comparison is now implemented for the default matrix (Ubuntu x86_64 and macOS ARM64); one execution per environment is exploratory and independent repetitions remain outstanding.
+- Cross-runner comparison is implemented for the default matrix (Ubuntu x86_64 and macOS ARM64). Two complete executions per environment now exist; this is an initial repeatability check, not a robust estimate of hosted-runner timing variance.
 - Added deterministic percentile-bootstrap 95% confidence intervals for cell medians (runtime, decisions, propagations), using formula-level resampling and 2,000 resamples. These intervals describe within-cell sampling uncertainty only; they do not capture cross-machine variation or systematic generator/solver bias.
 - The manual workflow_dispatch workflow becomes runnable from the Actions UI after the workflow is present on the repository's default branch. The PR CI validates code and tests but does not execute this manual workflow.
 
@@ -163,3 +163,15 @@ Workflow run [#46940438857](https://github.com/MohammedTeir/p-vs-np-research-lab
 - CI [#46941135344](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46941135344) passed.
 
 The exact cross-runner outcome/work-counter equivalence is established for this finite corpus. Runtime comparisons remain exploratory because there is only one execution per environment and the runner architectures differ. Independent repeated runs are still needed. Full tables and provenance are in `docs/experiments/phase-4-results-2026-12-02.md`.
+
+
+## Phase 4 — independent repeat and cross-runner audit
+
+Workflow run [#47089326644](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47089326644) completed all four matrix jobs successfully on source commit `fdde66462f185f75a37114a5cc964efa8a445833`. Together with run [#46940438857](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/46940438857), this provides two executions per environment using the same deterministic matrix.
+
+- Random: 200/200 formula hashes, seeds, statuses, decisions, and propagations match between Ubuntu x86_64 and macOS ARM64. Both return 129 SAT, 69 UNSAT, and 2 UNKNOWN; all 129 SAT models verify on each runner. Median runtimes: Ubuntu 15.099 ms (P90 631.820 ms), macOS 24.131 ms (P90 801.037 ms); paired median ratio 1.479×.
+- Planted: 200/200 formula hashes, seeds, statuses, decisions, and propagations match. All 200 SAT models verify on each runner. Median runtimes: Ubuntu 10.770 ms (P90 324.801 ms), macOS 9.896 ms (P90 399.456 ms); paired median ratio 0.879×.
+- Paired runtime ratios vary by family: Random p10/p90 0.962×/2.314×; Planted 0.723×/1.301×. This is not evidence of a stable platform ranking.
+- CI Push [#47089326494](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47089326494) and CI PR [#47089334998](https://github.com/MohammedTeir/p-vs-np-research-lab/actions/runs/47089334998) both passed.
+
+Two executions per environment are an initial repeatability check only. Additional repetitions and larger per-cell samples would be needed for stronger timing-variance estimates. The finite experiments do not establish worst-case complexity or resolve P versus NP.
