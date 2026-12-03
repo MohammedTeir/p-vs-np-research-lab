@@ -1,6 +1,13 @@
 name: Phase 5 Complexity Scaling
 
 on:
+  push:
+    branches: [phase-5-complexity-analysis]
+    paths:
+      - ".github/workflows/phase-5-scaling.yml"
+      - "python/pnp_lab/complexity.py"
+      - "python/pnp_lab/cli.py"
+      - "tests/test_complexity.py"
   workflow_dispatch:
     inputs:
       sizes:
@@ -54,11 +61,11 @@ jobs:
       - name: Validate inputs, run experiment, and analyze scaling
         env:
           FAMILY: ${{ matrix.family }}
-          SIZES: ${{ inputs.sizes }}
-          RATIOS: ${{ inputs.ratios }}
-          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
+          SIZES: ${{ inputs.sizes || '20,40' }}
+          RATIOS: ${{ inputs.ratios || '3.0,4.26' }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '2' }}
           BASE_SEED: ${{ inputs.base_seed }}
-          MAX_DECISIONS: ${{ inputs.max_decisions }}
+          MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
         run: |
           python - <<'PY'
           import os
@@ -113,11 +120,11 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           WORKFLOW_REF: ${{ github.workflow_ref }}
-          SIZES: ${{ inputs.sizes }}
-          RATIOS: ${{ inputs.ratios }}
-          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group }}
+          SIZES: ${{ inputs.sizes || '20,40' }}
+          RATIOS: ${{ inputs.ratios || '3.0,4.26' }}
+          SEEDS_PER_GROUP: ${{ inputs.seeds_per_group || '2' }}
           BASE_SEED: ${{ inputs.base_seed }}
-          MAX_DECISIONS: ${{ inputs.max_decisions }}
+          MAX_DECISIONS: ${{ inputs.max_decisions || '2000' }}
         run: |
           python - <<'PY'
           import json, os, platform, subprocess, sys
