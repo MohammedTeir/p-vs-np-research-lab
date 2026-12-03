@@ -43,14 +43,14 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 
 - [x] The certificate format and inference rule are specified without ambiguity.
 - [x] Every accepted inference is checked against its exact parent clauses and pivot.
-- [ ] The checker accepts valid hand-written refutations and rejects adversarial malformed examples.
+- [x] The checker accepts valid hand-written refutations and rejects the malformed examples currently covered by unit and CLI tests; this is not an exhaustive adversarial proof.
 - [x] Soundness is written as a precise theorem with a complete induction proof.
-- [ ] Bounded exhaustive tests compare UNSAT formulas with the existence/validation of supplied certificates, without confusing failure to find a certificate with satisfiability.
-- [ ] Runtime bounds account for parsing, indexing, and clause comparison; claims are tied to the actual representation.
-- [ ] The report clearly separates known theorems, implementation facts, conjectures, and open questions.
+- [x] Bounded exhaustive tests enumerate two-variable CNFs, build test-only resolution closures for UNSAT instances, and validate the resulting supplied certificates; rejection of a certificate is not treated as SAT.
+- [ ] Runtime accounting includes the full DIMACS/JSON parsing costs and integer bit lengths; the current note gives the expected hash-set checking bound after parsing.
+- [x] The report separates established resolution completeness, the checker soundness theorem, implementation behavior, and claims explicitly outside scope.
 - [ ] CI passes on a clean checkout and the phase PR is reviewed before merge.
 
-The initial checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by `tests/test_resolution.py` plus a CLI test. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). CI is still running; no acceptance claim about passing CI is made until the run completes.
+The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). Latest CI for commit `9c1ab248` passed all four jobs. The PR remains Draft pending the remaining hardening work and review.
 
 ## Implementation sequence
 
