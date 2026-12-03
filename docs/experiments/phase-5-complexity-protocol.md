@@ -1,7 +1,7 @@
 # Phase 5 — Complexity Analysis Protocol
 
 ## Status
-Initial protocol draft. Treat all Phase 5 runs as exploratory until this protocol is reviewed and frozen in the phase PR before the main run.
+**Protocol v1 frozen for the main scaling run.** The candidate matrix and analysis/exclusion rules are fixed below. The initial smoke run validated the pipeline; the full matrix is the next execution.
 
 ## Objective
 Measure how the current deterministic Python DPLL implementation's solver work changes across controlled SAT formula families and sizes. This is an empirical algorithm study, not a proof of an asymptotic upper or lower bound.
@@ -81,3 +81,17 @@ pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \\
 ```
 
 The [Phase 5 Complexity Scaling workflow](../../.github/workflows/phase-5-scaling.yml) runs a bounded two-size smoke matrix on phase-branch pushes and exposes the full candidate matrix through manual dispatch. It runs random and planted families separately on Ubuntu and macOS, and uploads raw data, formula structure, scaling summaries, fits, and metadata.
+
+
+## Smoke validation — workflow run #47099704606
+
+The bounded push-triggered smoke matrix completed successfully on Ubuntu for both families, using variables 20 and 40, ratios 3.00 and 4.26, two independent formulas per cell, base seed 20261203, and a 2,000-decision budget.
+
+- Random: 8 raw formulas; all 8 returned SAT and their SAT models were verified.
+- Planted: 8 raw formulas; all 8 returned SAT and their SAT models were verified, as expected for planted instances.
+- Each family produced 8 formula-structure rows, 8 outcome-stratified scaling rows, and 4 fit rows.
+- All four fit rows were correctly marked `insufficient_positive_sizes`: a two-size smoke test must not produce a log-log or log-linear fit.
+- Both artifacts retain raw CSV, Phase 5 experiment summary CSV, structure CSV, scaling CSV, fit CSV, and environment metadata.
+- The Python test suite passed inside the workflow before running the matrix.
+
+This smoke sample is a pipeline check only. Its SAT outcomes and two sizes are not used as Phase 5 scaling evidence. The full candidate matrix remains pending.
