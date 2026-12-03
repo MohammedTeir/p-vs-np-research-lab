@@ -110,3 +110,24 @@ See the separate [Phase 4 Structured Benchmark workflow](.github/workflows/phase
 ### First Phase 4 results
 
 The first full default execution produced 400 formulas (200 random and 200 planted), plus a 10-instance pigeonhole smoke suite. See the [Phase 4 execution report](docs/experiments/phase-4-results-2026-12-02.md) for outcome counts, runtime summaries, UNKNOWN handling, artifact provenance, and limitations.
+
+
+## Phase 5 — Complexity analysis (in progress)
+
+Phase 5 adds structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
+
+The current analysis primitives are in `python/pnp_lab/complexity.py`, with deterministic tests in `tests/test_complexity.py`. See the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) for the candidate matrix, metric definitions, censoring rules, and scientific limitations.
+
+A fitted slope is an empirical summary of a finite, matched dataset. It is not a proof of an asymptotic complexity class or a lower bound, and these experiments cannot resolve P versus NP.
+
+
+Run the Phase 5 analysis against a raw experiment CSV:
+
+```bash
+pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \
+  --structure-out results/phase-5-structure.csv \
+  --scaling-out results/phase-5-scaling.csv \
+  --fits-out results/phase-5-fits.csv
+```
+
+The [Phase 5 Complexity Scaling workflow](.github/workflows/phase-5-scaling.yml) runs random and planted matrices on Ubuntu and macOS and retains the raw, structural, scaling, fit, and metadata artifacts.

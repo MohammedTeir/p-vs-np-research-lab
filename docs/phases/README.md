@@ -13,7 +13,9 @@ The phase branches are long-lived workstreams. Each branch contains a `PHASE.md`
 
 ## Current baseline
 
-Phase 1 foundation code is already integrated into `develop`. The dedicated phase-1 branch is retained for follow-up work; future new phase work should be developed on its corresponding phase branch and proposed to `develop` through a pull request.
+Phases 1–4 are integrated into `develop`. Phase 5 is now active on `phase-5-complexity-analysis`; its initial scope and protocol are documented in the branch-root `PHASE.md` and `docs/experiments/phase-5-complexity-protocol.md`. The first increment provides formula-structure metrics and tested log-log fitting primitives. It does not yet contain a Phase 5 scaling result.
+
+The dedicated phase branches are retained for follow-up work; future new phase work should be developed on its corresponding phase branch and proposed to `develop` through a pull request.
 
 ## Promotion policy
 
