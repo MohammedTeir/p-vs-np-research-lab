@@ -1,5 +1,7 @@
 import sys
 
+import pytest
+
 from pnp_lab.cli import main
 from pnp_lab.dimacs import write_dimacs
 
@@ -87,3 +89,30 @@ def test_verify_resolution_cli_accepts_certificate(monkeypatch, capsys, tmp_path
     )
 
     assert "UNSAT: valid resolution refutation certificate" in output
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "{ invalid json",
+        "[]",
+        '{"steps": {}}',
+        '{"steps": [], "unexpected": true}',
+    ],
+)
+def test_verify_resolution_cli_rejects_malformed_json(
+    monkeypatch, capsys, tmp_path, payload
+):
+    formula = tmp_path / "unsat.cnf"
+    proof = tmp_path / "proof.json"
+    write_dimacs([(1,), (-1,)], 1, formula)
+    proof.write_text(payload, encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exc:
+        run_cli(
+            monkeypatch, capsys,
+            ["verify-resolution", str(formula), "--proof", str(proof)],
+        )
+
+    assert exc.value.code == 2
+    assert "invalid resolution certificate" in capsys.readouterr().err
