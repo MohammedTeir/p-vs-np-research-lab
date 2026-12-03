@@ -39,7 +39,21 @@ For every resolution line, the checker must:
 
 The final certificate line must be the empty clause. A certificate ending in a nonempty clause is not a refutation.
 
-The exact JSON schema and duplicate/tautology normalization policy must be finalized before implementation. Recommended policy: normalize each clause to a sorted set of unique signed literals; preserve tautological clauses as valid clauses but never silently simplify them into a different clause. Duplicate literals are removed during parsing. Input-clause references point to the original formula index, not a normalized/deduplicated index.
+The implemented JSON document has exactly one top-level field, `steps`, containing an array. Each step has one of these exact shapes:
+
+```json
+{
+  "steps": [
+    {"kind": "input", "clause": 0},
+    {"kind": "input", "clause": 1},
+    {"kind": "resolve", "left": 0, "right": 1, "pivot": 1}
+  ]
+}
+```
+
+Input-clause indices and certificate-line indices are zero-based. Input references point to the original DIMACS clause order. A resolution step stores only its two earlier parent-line indices and positive pivot variable; the checker computes the resolvent itself, so a certificate cannot supply a false derived clause. Extra or missing fields are rejected.
+
+The implementation normalizes clauses to sets of unique signed literals. Duplicate literals are removed. Tautological clauses are retained as valid clauses and are not silently simplified. Literal zero and variables outside the declared DIMACS range are rejected.
 
 ## 4. Core theorem and proof obligation
 
@@ -58,15 +72,9 @@ The final written proof must spell out the assignment argument and all inference
 
 Let L be the total number of literal occurrences in the input formula, S the total number of literal occurrences written across certificate clauses (if derived clauses are serialized), and R the number of resolution steps.
 
-The implementation report must state the concrete data structures and derive bounds for:
-- parsing and normalization;
-- parent lookup;
-- pivot membership checks;
-- resolvent construction;
-- claimed-clause comparison;
-- total verification.
+The current checker stores normalized clauses as Python frozensets and derived clauses in an indexed list. Parent lookup is direct list indexing. Pivot membership and set union/difference use hash-set operations; their practical bounds are expected-time, not deterministic worst-case constant-time.
 
-A hash-set implementation may offer expected constant-time membership but must not be described as deterministic worst-case constant time. Sorting-based canonicalization should include its sorting cost. The headline polynomial-time claim is valid only for a representation whose total work is bounded by a polynomial in L + S + R (or the precisely defined encoded input size).
+Let L be the total number of input literal occurrences and R the number of certificate lines. Each derived clause contains only literals inherited from input clauses, so its size is at most L. The checker therefore performs expected O(L + R*L) set-processing work and stores O(L + R*L) clause data, in addition to O(R) certificate metadata, under the usual expected hash-table model. The report must state this model explicitly; it must not advertise a deterministic worst-case linear bound for Python set operations. Parsing costs and integer bit lengths must be included in a more detailed implementation-level accounting.
 
 ## 6. Test strategy
 
