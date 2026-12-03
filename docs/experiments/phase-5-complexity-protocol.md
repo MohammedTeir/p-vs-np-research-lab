@@ -38,7 +38,7 @@ Preserve one row per generated formula with:
 ## Structural metric definitions
 - Literal occurrences L: sum of clause widths, counting repeated literals as occurrences.
 - Clause-width histogram: number of clauses of each width, including empty clauses.
-- Variable occurrence degree: number of literal occurrences of a variable, regardless of sign.
+- Variable occurrence degree: number of literal occurrences of a variable, regardless of sign; the output histogram includes all declared variables, including degree-zero variables.
 - Polarity imbalance: |positive occurrences - negative occurrences| / L; define as 0 when L = 0.
 - Primal graph: variables are vertices; two distinct variables are adjacent if they occur together in at least one clause. Density is 2E/(n(n-1)); define as 0 for n < 2.
 - Declared but unused variables remain part of n and have degree zero.
