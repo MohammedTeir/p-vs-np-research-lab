@@ -40,7 +40,7 @@ For every resolution line, the checker must:
 
 The certificate does **not** serialize a claimed derived clause. The checker computes every resolvent itself; therefore there is no caller-supplied derived clause to compare against. The final certificate line must be the empty clause. A certificate ending in a nonempty clause is not a refutation.
 
-The implemented JSON document has exactly one top-level field, `steps`, containing an array. Each step has one of these exact shapes:
+The implemented JSON document has exactly one top-level field, `steps`, containing an array. The CLI rejects invalid JSON syntax, a non-object top-level value, missing or extra top-level fields, and a `steps` value that is not a valid ordered sequence. Each step has one of these exact shapes:
 
 ```json
 {
@@ -74,7 +74,7 @@ The full proof and implementation correspondence are recorded in [phase-6-resolu
 
 Let L be the total number of literal occurrences in the input formula and R the number of certificate lines. The checker stores normalized input clauses and derived clauses as Python frozensets, with certificate lines in an indexed list. Parent lookup is direct list indexing. Pivot membership and set union/difference use hash-set operations; their practical bounds are expected-time, not deterministic worst-case constant-time.
 
-Every derived clause contains only literals inherited from its two parent clauses, and therefore has at most L distinct literals. Under the usual expected hash-table model, the checker performs O(L + R*L) set-processing work and stores O(L + R*L) clause data, in addition to O(R) certificate metadata. This is a bound in terms of the input literal count and certificate length, not a claim that every UNSAT formula has a short certificate. Parsing costs and the bit lengths of encoded integer literals must be included in a more detailed bit-complexity accounting.
+Every derived clause contains only literals inherited from its two parent clauses, and therefore has at most L distinct literals. Under the usual expected hash-table model, the checker performs O(L + R*L) set-processing work and stores O(L + R*L) clause data, in addition to O(R) certificate metadata. This is a bound in terms of the input literal count and certificate length, not a claim that every UNSAT formula has a short certificate. This bound starts after parsing and treats literal identifiers as machine-sized integers. DIMACS/JSON parsing, integer bit lengths, and serialization are not yet included in a complete bit-complexity accounting; that remains an explicit limitation. The CLI parses the full JSON document before checking, so total end-to-end resource use also depends on the serialized certificate size.
 
 ## 6. Test coverage and remaining test opportunities
 
@@ -86,9 +86,11 @@ The current automated tests cover:
 - Invalid or missing complementary pivot occurrences, out-of-range and zero pivots, boolean pivots, and invalid parent indices.
 - Out-of-range input-clause references and a nonempty final clause.
 - Unknown step kinds, extra fields, invalid literals, and invalid variable counts.
-- Bounded exhaustive semantic cross-checking for two-variable CNFs.
+- Bounded exhaustive semantic cross-checking for two-variable CNFs, with test-only closure construction for UNSAT instances.
+- A tautological-parent resolution inference whose tautological resolvent is retained, followed by an independent refutation.
+- CLI rejection of malformed JSON syntax, non-object top-level payloads, non-array `steps`, and unexpected top-level fields.
 
-Additional useful hardening tests include explicit tautological-parent cases, malformed top-level JSON payloads, and mutation-based certificate rejection. These are test opportunities, not claims that the current suite already covers them.
+Mutation-based certificate rejection remains a useful future hardening opportunity; it is not claimed as current coverage.
 
 Important: a checker rejecting a proposed certificate means only that this certificate is invalid. It does not mean the formula is SAT. Failure to find a refutation is not a satisfiability result.
 
@@ -113,3 +115,8 @@ Bibliographic metadata (authors, title, venue, volume/issue where applicable, pa
 - That polynomial-time certificate checking gives polynomial-time certificate discovery.
 - That measured solver scaling proves a lower bound.
 - That Phase 6 resolves P versus NP.
+
+
+## 10. Deliberate implementation boundary
+
+This phase implements certificate *verification* and a JSON input format only. It does not implement a resolution-proof search procedure, a certificate generator, or a canonical certificate writer. Test-only closure construction for tiny formulas is not part of the production CLI and must not be described as a practical proof-discovery algorithm.
