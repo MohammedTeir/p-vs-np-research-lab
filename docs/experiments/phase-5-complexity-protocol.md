@@ -67,4 +67,17 @@ SAT is NP-complete. A polynomial-time algorithm for SAT would imply P = NP. Slow
 - If a status class is absent in a cell, report it as absent rather than synthesizing a zero-valued observation.
 
 ## Reproduction
-The Phase 5 analysis primitives currently live in `python/pnp_lab/complexity.py` and are covered by `tests/test_complexity.py`. A complete analysis command and Phase 5 workflow will follow after the protocol smoke tests and review.
+The Phase 5 analysis primitives live in `python/pnp_lab/complexity.py` and are covered by `tests/test_complexity.py`. Run the experiment matrix, then rebuild and verify formula hashes while generating structure/scaling tables:
+
+```bash
+pnp-lab experiment --vars 20,40,60,80,100 --ratios 3.0,4.0,4.26,5.0 \\
+  --seeds-per-group 10 --base-seed 20261203 --families random \\
+  --max-decisions 2000 --out results/phase-5-random-raw.csv \\
+  --summary-out results/phase-5-random-summary.csv
+pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \\
+  --structure-out results/phase-5-structure.csv \\
+  --scaling-out results/phase-5-scaling.csv \\
+  --fits-out results/phase-5-fits.csv
+```
+
+The manually dispatched [Phase 5 Complexity Scaling workflow](../../.github/workflows/phase-5-scaling.yml) runs random and planted families separately on Ubuntu and macOS, and uploads raw data, formula structure, scaling summaries, fits, and metadata.
