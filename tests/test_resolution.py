@@ -61,6 +61,22 @@ def test_rejects_invalid_resolution_steps(clauses, n_vars, step):
         verify_resolution_refutation(clauses, n_vars, proof)
 
 
+
+def test_tautological_parent_is_retained_and_resolution_remains_sound():
+    # Resolve (x1 or not-x1 or x2) with (not-x2), producing the
+    # tautology (x1 or not-x1). An independent x3 / not-x3 pair
+    # then supplies the final empty clause.
+    clauses = [(1, -1, 2), (-2,), (3,), (-3,)]
+    proof = [
+        {"kind": "input", "clause": 0},
+        {"kind": "input", "clause": 1},
+        {"kind": "resolve", "left": 0, "right": 1, "pivot": 2},
+        {"kind": "input", "clause": 2},
+        {"kind": "input", "clause": 3},
+        {"kind": "resolve", "left": 3, "right": 4, "pivot": 3},
+    ]
+    assert verify_resolution_refutation(clauses, 3, proof)
+
 def test_rejects_out_of_range_input_clause_reference():
     with pytest.raises(ValueError, match="out of range"):
         verify_resolution_refutation([(1,)], 1, [{"kind": "input", "clause": 1}])
