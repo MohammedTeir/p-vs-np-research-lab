@@ -243,6 +243,64 @@ void test_certificates() {
             "certificate JSON format");
 }
 
+void test_cdcl_certificates() {
+    std::mt19937_64 rng(0xCDC1ULL);
+    std::size_t certified = 0;
+    for (unsigned sample = 0; sample < 3000; ++sample) {
+        const std::size_t variables = 1 + rng() % 8;
+        pnp::Formula formula;
+        const unsigned clauses = static_cast<unsigned>(rng() % 40);
+        for (unsigned c = 0; c < clauses; ++c) {
+            pnp::Clause clause;
+            const unsigned width = (rng() % 60 == 0) ? 0U : 1U + static_cast<unsigned>(rng() % 4);
+            for (unsigned j = 0; j < width; ++j) {
+                const int v = 1 + static_cast<int>(rng() % variables);
+                clause.push_back((rng() & 1U) ? v : -v);
+            }
+            formula.push_back(std::move(clause));
+        }
+        pnp::SolverOptions certifying;
+        certifying.produce_certificate = true;
+        const auto a = pnp::solve_cdcl(formula, variables);
+        const auto b = pnp::solve_cdcl(formula, variables, certifying);
+        require(a.status == b.status && a.decisions == b.decisions &&
+                a.conflicts == b.conflicts && a.propagations == b.propagations,
+                "CDCL certificate production changed the search");
+        require((b.status == pnp::SolveStatus::sat) == brute_force_sat(formula, variables),
+                "CDCL disagrees with brute force");
+        if (b.status == pnp::SolveStatus::sat)
+            require(pnp::verify_assignment(formula, variables, b.assignment), "CDCL invalid model");
+        else {
+            require(check_certificate(formula, b.certificate), "CDCL certificate rejected");
+            ++certified;
+        }
+    }
+    require(certified > 1000, "too few UNSAT samples for CDCL");
+
+    // Larger random 3-SAT near the threshold: exercises learning, backjumps and restarts.
+    for (unsigned sample = 0; sample < 40; ++sample) {
+        constexpr std::size_t variables = 60;
+        pnp::Formula formula;
+        for (unsigned c = 0; c < 256; ++c) {
+            pnp::Clause clause;
+            for (unsigned j = 0; j < 3; ++j) {
+                const int v = 1 + static_cast<int>(rng() % variables);
+                clause.push_back((rng() & 1U) ? v : -v);
+            }
+            formula.push_back(std::move(clause));
+        }
+        pnp::SolverOptions certifying;
+        certifying.produce_certificate = true;
+        const auto c = pnp::solve_cdcl(formula, variables, certifying);
+        const auto d = pnp::solve_dpll(formula, variables);
+        require(c.status == d.status, "CDCL and DPLL disagree");
+        if (c.status == pnp::SolveStatus::unsat)
+            require(check_certificate(formula, c.certificate), "CDCL certificate rejected (n=60)");
+        else
+            require(pnp::verify_assignment(formula, variables, c.assignment), "CDCL invalid model (n=60)");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -254,6 +312,7 @@ int main() {
         test_long_unit_propagation_chain();
         test_validation();
         test_certificates();
+        test_cdcl_certificates();
         std::cout << "All C++ DPLL tests passed\n";
         return 0;
     } catch (const std::exception& error) {
