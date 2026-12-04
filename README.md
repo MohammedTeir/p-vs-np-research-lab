@@ -1,30 +1,124 @@
 # P vs NP Research Lab
 
-A reproducible Python + C++20 research scaffold for SAT experimentation and proof-certificate research.
+A reproducible Python + C++20 research scaffold for SAT experimentation.
 
-**Scientific limitation:** finite experiments and proof-checking software do not by themselves prove `P = NP` or `P != NP`.
+**Scientific limitation:** finite experiments can compare implementations and measure scaling, but cannot prove `P = NP` or `P != NP`.
+
+## Phase 1
+- Generate random k-SAT and planted k-SAT instances.
+- Write and parse DIMACS CNF.
+- Independently verify complete Boolean assignments.
+- Provide Python and C++20 generators.
+- Test correctness and reproducibility.
+
+## Requirements
+Python 3.10+, pytest, C++20 compiler, CMake 3.16+.
+
+## Python
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+pytest
+python -m pnp_lab.cli generate --vars 20 --clauses 80 --k 3 --seed 42 --out results/sample.cnf
+python -m pnp_lab.cli inspect results/sample.cnf
+python -m pnp_lab.cli generate --vars 20 --clauses 80 --k 3 --seed 42 --planted --out results/planted.cnf
+```
+
+## C++
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+./build/pnp_cpp generate --vars 20 --clauses 80 --k 3 --seed 42 --out results/cpp-sample.cnf
+```
+
+Python and C++ use different PRNGs, so equal seeds do not imply byte-identical instances. Record generator, parameters, seed, software versions, and machine details for every experiment.
+
 
 ## Repository workflow
 
 - `main`: stable, reviewed releases only.
 - `develop`: integration branch for completed phase work.
-- `phase-*`: isolated phase workstreams.
+- `phase-1-sat-foundation` through `phase-6-mathematical-research`: isolated phase branches.
 
-Branch flow: `phase-* -> develop -> main`. Phase pull requests target `develop`; release pull requests target `main`. See [branching strategy](docs/branching.md).
+### Branch flow
 
-## Existing capabilities
+`phase-* -> develop -> main`
 
-The repository includes:
-- Random and planted k-SAT generation, DIMACS parsing, and independent SAT assignment verification.
-- Python DPLL and C++20 solver implementations.
-- Reproducible benchmark tooling, including structured pigeonhole instances.
-- Phase 5 CNF structural metrics and descriptive empirical scaling analysis.
+1. Implement one scoped phase on its matching `phase-*` branch.
+2. Run the relevant tests and update the phase documentation.
+3. Open a pull request from the phase branch into `develop`.
+4. Review and merge only after CI passes.
+5. When a coherent release is ready, open a separate pull request from `develop` into `main`.
 
-## Phase 5 — Complexity analysis
+Do not develop directly on `main`. Do not merge a phase branch directly into `main`.
 
-Phase 5 is **completed and merged into develop**. It added structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The full predeclared matrix ran on Ubuntu x86_64 and macOS ARM64. See the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) and [results audit](docs/experiments/phase-5-results-2026-12-03.md).
+See [docs/branching.md](docs/branching.md) and [docs/phases](docs/phases/) for the workflow and phase acceptance criteria.
 
-These finite, implementation-specific observations are descriptive. They are not asymptotic lower bounds and do not resolve P versus NP.
+Solve a DIMACS CNF instance with the Python DPLL implementation:
+
+```bash
+pnp-lab solve results/sample.cnf
+pnp-lab solve results/sample.cnf --max-decisions 10000
+```
+
+The solver reports SAT, UNSAT, or UNKNOWN. A decision limit that prevents a conclusive search returns UNKNOWN, never a guessed UNSAT. SAT models are printed as signed DIMACS literals and can be checked with:
+
+```bash
+pnp-lab verify results/sample.cnf --assignment "1 -2 3"
+```
+
+
+## Phase 2 DPLL benchmarks
+
+Run a reproducible planted 3-SAT sweep and write measurements to CSV:
+
+```bash
+pnp-lab benchmark --vars 20,40,60 --ratio 4.0 --k 3 --seed 42 \
+  --family planted --repeats 3 --max-decisions 100000 \
+  --out results/phase-2-planted.csv
+```
+
+Use `--family random` for unconstrained random k-SAT instances. The benchmark
+records solver runtime, decisions, propagations, status, and SAT-model
+verification. See [the Phase 2 benchmark protocol](docs/experiments/phase-2-dpll-benchmark.md)
+for methodology and interpretation limits.
+
+
+## Phase 4 benchmarking
+
+The Phase 4 experiment protocol broadens the earlier small benchmark runs into an independently seeded matrix across random and planted 3-SAT families. It preserves raw per-instance observations, grouped median/P90 summaries, explicit UNKNOWN outcomes, and execution metadata.
+
+See [the Phase 4 benchmark protocol](docs/experiments/phase-4-benchmark-protocol.md). The manual [Phase 4 Benchmark workflow](.github/workflows/phase-4-benchmark.yml) uploads separate raw and summary CSV artifacts plus machine/configuration metadata for each family.
+
+
+### Structured pigeonhole benchmark
+
+Run the structured family separately, including UNSAT instances (p pigeons, p−1 holes) and SAT controls (p pigeons, p holes):
+
+```bash
+pnp-lab pigeonhole-benchmark --pigeons 2,3,4,5,6,7,8 \
+  --hole-offsets=-1,0 --max-decisions 100000 \
+  --out results/pigeonhole-raw.csv \
+  --summary-out results/pigeonhole-summary.csv \
+  --metadata-out results/pigeonhole-metadata.json
+```
+
+See the separate [Phase 4 Structured Benchmark workflow](.github/workflows/phase-4-structured-benchmark.yml). Pigeonhole results are not pooled with the random/planted 3-SAT ratio matrix.
+
+
+### First Phase 4 results
+
+The first full default execution produced 400 formulas (200 random and 200 planted), plus a 10-instance pigeonhole smoke suite. See the [Phase 4 execution report](docs/experiments/phase-4-results-2026-12-02.md) for outcome counts, runtime summaries, UNKNOWN handling, artifact provenance, and limitations.
+
+
+## Phase 5 — Complexity analysis (completed in develop)
+
+Phase 5 added structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
+
+The completed predeclared matrix and cross-runner audit are documented in the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) and [Phase 5 results report](docs/experiments/phase-5-results-2026-12-03.md). The analysis primitives are in `python/pnp_lab/complexity.py`, with tests in `tests/test_complexity.py`.
+
+A fitted slope is an empirical summary of a finite, matched dataset. It is not a proof of an asymptotic complexity class or a lower bound, and these experiments cannot resolve P versus NP.
 
 Run the Phase 5 analysis against a raw experiment CSV:
 
@@ -35,19 +129,17 @@ pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \
   --fits-out results/phase-5-fits.csv
 ```
 
-## Phase 6 — Mathematical research
+The [Phase 5 Complexity Scaling workflow](.github/workflows/phase-5-scaling.yml) retains raw, structural, scaling, fit, and metadata artifacts.
 
-Phase 6 focuses on **resolution proof certificates**: specify a certificate format for UNSAT proofs, implement an independent checker, prove checker soundness, and account for verification complexity.
 
-See [Phase 6 scope](PHASE.md), the [Phase 6 protocol](docs/experiments/phase-6-proof-certificates-protocol.md), and the [resolution soundness proof](docs/experiments/phase-6-resolution-soundness.md). The project will distinguish proof verification from proof discovery and will not claim a resolution-size bound or a solution to P versus NP.
+## Phase 6 — Mathematical research (in progress)
 
-## Development and testing
+Phase 6 implements a strict resolution-refutation certificate checker for propositional CNF, a soundness proof by induction, and an explicit verification-complexity analysis. The checker verifies a supplied proof; it does not discover one. See [Phase 6 scope](PHASE.md), the [certificate protocol](docs/experiments/phase-6-proof-certificates-protocol.md), and the [soundness proof](docs/experiments/phase-6-resolution-soundness.md).
 
-Python requirements and test commands are documented in the project configuration. For a clean checkout:
+Verify a resolution certificate with:
 
 ```bash
-python -m pip install -e ".[dev]"
-pytest
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
+pnp-lab verify-resolution results/unsat.cnf --proof results/proof.json
 ```
+
+A successful result certifies that the supplied resolution derivation ends in the empty clause. Rejection means only that the supplied certificate is invalid; it does not establish SAT. This work does not resolve P versus NP.
