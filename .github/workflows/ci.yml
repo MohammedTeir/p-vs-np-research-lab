@@ -148,6 +148,24 @@ jobs:
           assert same(json.load(open("analysis.json")), json.load(open("results/phase-8/analysis.json")))
           print("Phase 8 analysis reproduced")
           PY
+      - name: Reproduce the Phase 9 analysis from committed raw data
+        run: |
+          pnp-lab scaling-analyze --input results/phase-9/random-raw.csv \
+            results/phase-9/planted-raw.csv results/phase-9/planted-balanced-raw.csv \
+            --out analysis9.json
+          python - <<'PY'
+          import json, math
+          def same(a, b):
+              if isinstance(a, float) or isinstance(b, float):
+                  return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+              if isinstance(a, list):
+                  return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+              if isinstance(a, dict):
+                  return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+              return a == b
+          assert same(json.load(open("analysis9.json")), json.load(open("results/phase-9/analysis.json")))
+          print("Phase 9 analysis reproduced")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: phase-7-certificates
@@ -157,7 +175,7 @@ jobs:
           retention-days: 30
 
   lean-formalization:
-    name: Lean 4 soundness proof and differential check (Phase 10)
+    name: Lean 4 soundness proofs, differential and C++ certificate checks (Phases 9-10)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -199,6 +217,18 @@ jobs:
         run: |
           python -m pnp_lab.lean_bridge --checker lean/.lake/build/bin/pnpcheck \
             --max-pigeons 7 --out lean-differential.csv
+      - name: Build the C++ solver
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target pnp_cpp -j2
+      - name: C++ certificates (Phase 9) - fuzz, pigeonhole, random 3-SAT; Python and Lean checkers
+        run: |
+          python -m pnp_lab.cpp_certificates fuzz --binary build/pnp_cpp --trials 2000
+          python -m pnp_lab.cpp_certificates pigeonhole --binary build/pnp_cpp \
+            --lean lean/.lake/build/bin/pnpcheck --max-pigeons 8 --out cpp-pigeonhole.csv
+          python -m pnp_lab.cpp_certificates matrix --binary build/pnp_cpp \
+            --lean lean/.lake/build/bin/pnpcheck --vars 20,40,60,80,100,120 --instances 10 \
+            --base-seed 9 --max-decisions 1000000 --jobs 2 --out cpp-matrix-smoke.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -206,4 +236,6 @@ jobs:
           path: |
             lean-differential.csv
             lean/axioms.txt
+            cpp-pigeonhole.csv
+            cpp-matrix-smoke.csv
           retention-days: 30

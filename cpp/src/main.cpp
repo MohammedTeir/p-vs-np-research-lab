@@ -88,7 +88,7 @@ DimacsInput read_dimacs(const std::string& path) {
 }
 
 void usage() {
-    std::cerr << "Usage: pnp_cpp solve --in FILE [--max-decisions N]\n"
+    std::cerr << "Usage: pnp_cpp solve --in FILE [--max-decisions N] [--certificate FILE]\n"
               << "       pnp_cpp generate --vars N --clauses M --k K --seed S --out FILE\n";
 }
 
@@ -99,13 +99,17 @@ int main(int argc, char** argv) {
         if (argc < 2) { usage(); return 2; }
         const std::string command = argv[1];
         if (command == "solve") {
-            std::string input_path;
+            std::string input_path, certificate_path;
             pnp::SolverOptions options;
             for (int i = 2; i < argc; ++i) {
                 const std::string key = argv[i];
                 if (key == "--in" && i + 1 < argc) input_path = argv[++i];
                 else if (key == "--max-decisions" && i + 1 < argc)
                     options.max_decisions = parse_size(argv[++i], "decision budget");
+                else if (key == "--certificate" && i + 1 < argc) {
+                    certificate_path = argv[++i];
+                    options.produce_certificate = true;
+                }
                 else throw std::invalid_argument("unknown or incomplete option: " + key);
             }
             if (input_path.empty()) throw std::invalid_argument("--in is required");
@@ -119,6 +123,14 @@ int main(int argc, char** argv) {
                 std::cout << " 0\n";
             } else if (result.status == pnp::SolveStatus::unsat) {
                 std::cout << "s UNSATISFIABLE\n";
+                if (!certificate_path.empty()) {
+                    // Written only for UNSAT; the file is a Phase 6 JSON certificate.
+                    std::ofstream out(certificate_path, std::ios::binary);
+                    out << pnp::certificate_json(result.certificate) << "\n";
+                    if (!out) throw std::runtime_error("cannot write certificate: " + certificate_path);
+                    std::cout << "c certificate lines " << result.certificate.size()
+                              << " generated " << result.certificate_generated_lines << "\n";
+                }
             } else {
                 std::cout << "s UNKNOWN\n";
             }

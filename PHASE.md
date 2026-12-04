@@ -1,50 +1,46 @@
-# Phase 10 — Lean 4 formalisation of resolution-certificate soundness
+# Phase 9 — Certified C++ solving at larger n
 
-Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [Phase 7](docs/phases/phase-7-certified-unsat.md), [Phase 8](docs/phases/phase-8-scaling-methodology.md). Phase 9 (beyond tree-like resolution) is planned and has not started; it was deferred in favour of this phase (see `docs/roadmap.md`).
+Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [Phase 7](docs/phases/phase-7-certified-unsat.md), [Phase 8](docs/phases/phase-8-scaling-methodology.md), [Phase 10](docs/phases/phase-10-lean-formalization.md) (completed before this phase).
 
 ## Research questions
 
-1. Can the Phase 6 certificate semantics and its soundness theorem be stated and proved in Lean 4, so that the proof is machine-checked rather than on paper only?
-2. Can the *same* function that the theorem is about be run as an executable checker on the project's certificates?
-3. Does that executable agree with the Python checker (`pnp_lab.resolution`) on every Phase 7 certificate and on systematic mutations of them?
-
-## Motivation
-
-Every UNSAT claim in the repository (Phases 5, 7, 8) is backed by a resolution certificate accepted by the Phase 6 checker. The checker's soundness had only a pen-and-paper proof (`docs/experiments/phase-6-proof-certificates-protocol.md`). Roadmap Phase 10.
+1. Can the C++ solver produce a resolution refutation for every UNSAT answer, without changing its search, so that its results become as trustworthy as the Python solver's?
+2. Can those certificates, which are millions of lines long, be checked by a checker with a machine-checked soundness proof?
+3. With certified runs up to n = 200: how do decisions and certificate size grow, and does the naive planted bias help a polarity-reading solver? (Preregistered as H9.1–H9.4.)
 
 ## Scope
 
-- In scope: literals, clauses, assignments, resolvent, certificate steps, the checker, and the soundness theorem, in Lean 4 core (no Mathlib), toolchain pinned to `v4.15.0`.
-- Out of scope (later): a formal statement of the Phase 7 construction (DPLL → refutation), completeness of resolution, parser verification, and any proof-complexity lower bound.
+This phase is the first half of the roadmap's Phase 9 (*9a*): tree-like certificates from the C++ solver, plus scalable checking. DAG-style proofs, clause learning and LRAT import (*9b*) remain planned.
 
 ## Deliverables and acceptance criteria
 
-- [x] `lean/PnP/Resolution.lean`: definitions and `theorem check_sound : check f p = true → ∀ a, cnfTrue a f = false`, together with the per-line invariant `run_sound` (every derived line is true under every model of `f`).
-- [x] Kernel-evaluated examples covering acceptance in both pivot orientations and rejection of a wrong pivot, a negative pivot, a forward reference, a non-empty final line, and the empty certificate.
-- [x] `lean/Main.lean`: executable `pnpcheck FORMULA.cnf PROOF.steps` that runs exactly `PnP.check`.
-- [x] `pnp_lab.lean_bridge`: JSON → step-format conversion, deterministic certificate mutations, and a differential driver.
-- [x] CI job `lean-formalization`: installs elan, rejects `sorry`/`admit`/`axiom` in the sources, runs `lake build` (which type-checks every proof), prints the axioms of `check_sound` and fails on anything other than `propext`, `Classical.choice` and `Quot.sound`, then runs the differential check and fails on any disagreement.
+- [x] `pnp_cpp solve --certificate FILE`: reason tracking and trail unwinding. This is the Phase 7 construction; Lemmas U and P do not depend on the branching rule. Defensive invariant checks throw on any violation. JSON is byte-compatible with the Phase 6 grammar.
+- [x] C++ unit test `test_certificates`: 3 000 random formulas × 2 pure-literal settings; identical counters with and without certificates; brute-force agreement; an independent set-based checker in the test. Passes in Release and under ASan/UBSan.
+- [x] `lean/PnP/Fast.lean`: `checkFast` (arrays) with its own soundness theorem `checkFast_sound`, axioms `[propext, Quot.sound]`. `pnpcheck` uses it by default; `--reference` runs the list-based `check`.
+- [x] `pnp_lab.cpp_certificates`: `fuzz`, `pigeonhole`, `matrix` (Phase 8 seed schedule; every SAT model and UNSAT certificate verified; size bound enforced).
+- [x] CI: three-way differential test (Python / `checkFast` / `check`), C++ fuzz, and C++ PHP 2–8 and smoke-matrix certificates checked by both Python and Lean.
+- [x] Preregistered protocol (commit 34f0c46), full matrix (1 500 instances), report.
 - [ ] Green CI on the PR.
 
 ## Results (labelled)
 
-- **Proven project-specific result, machine-checked:** soundness of the Lean model of the Phase 6 checker (`check_sound`). This restates a standard fact (soundness of resolution, literature note) for this project's concrete checker; no novelty is claimed for the theorem.
-- **Experimentally observed:** agreement between the Lean executable and the Python checker on the corpus below. This is evidence that the Python checker implements the Lean model, not a proof of it.
-- Corpus: the 68 archived Phase 5 UNSAT rows (re-certified with `solve_with_certificate`) and PHP 2–7, i.e. 74 certificates, each with up to 10 deterministic mutations (814 cases). Numbers from CI are reported in `docs/experiments/phase-10-results-2026-12-04.md`.
+- **Proven project-specific (machine-checked):** `checkFast_sound`.
+- **Proven project-specific (paper; carries over from Phase 7):** correctness and size bound of the construction. The proofs do not use the branching rule.
+- **Experimentally observed:**
+  - H9.1 supported: 1 280/1 280 models and 220/220 certificates verified; certificates up to 6.3 M lines.
+  - H9.2 supported: an exponential summarises random 3-SAT medians far better than a power law for n ≤ 200.
+  - H9.3: the bound always held; about 11 certificate lines per decision.
+  - H9.4 supported: balanced planted instances need about 11.7 times more decisions than naive ones at n = 200, CI of the log ratio [1.39, 3.26].
+  - See [phase-9-results-2026-12-04.md](docs/experiments/phase-9-results-2026-12-04.md).
+- **Not established:** asymptotic rates, the mechanism behind H9.4, anything about P vs NP.
 
-## Trusted computing base and limitations
+## Limitations
 
-- Trusted: the Lean kernel and compiler; the DIMACS and step-format parsers in `Main.lean`; the JSON → step conversion in `lean_bridge.py`. None of these is verified.
-- The Lean checker models clauses as lists and the Python checker as sets. Equivalence of verdicts is tested, not proved.
-- The Lean checker has no variable-range checks. Soundness does not need them; for well-formed formulas they cannot change a verdict (a pivot above `n_vars` never matches a literal).
-- `run` appends to a list and looks lines up by index, so the executable is quadratic in certificate length. That is acceptable for the corpus (largest: PHP 7). Larger certificates need an array-based checker proved equal to `check`.
-- The theorem covers the checker, not the Phase 7 producer. Producer bugs can only cause rejections, never false acceptances.
+- The Lean checker ran on the CI subset (n ≤ 120) and on PHP, not on the full matrix.
+- The Python checker needs about 4.6 GB for an n = 200 certificate.
+- Certificates are tree-like; DAG proofs would be much smaller (9b).
+- One C++ solver configuration; the H9.4 mechanism needs a polarity ablation.
 
 ## Reproduction
 
-```bash
-# Lean toolchain via elan (https://github.com/leanprover/elan), then:
-cd lean && lake build && lake env lean AxiomCheck.lean && cd ..
-python -m pip install -e ".[dev]"
-python -m pnp_lab.lean_bridge --checker lean/.lake/build/bin/pnpcheck --max-pigeons 7 --out lean-differential.csv
-```
+See section 2 of the protocol. Each command is deterministic, apart from wall-clock time. `scaling-analyze` reproduces `results/phase-9/analysis.json` byte for byte.
