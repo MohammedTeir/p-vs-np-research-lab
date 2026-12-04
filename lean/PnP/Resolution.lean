@@ -46,11 +46,22 @@ def remove (x : Int) : List Int → List Int
   | [] => []
   | y :: ys => if y == x then remove x ys else y :: remove x ys
 
+/-- `addAll xs acc` adds each element of `xs` not yet in `acc` (no duplicates are created). -/
+def addAll : List Int → List Int → List Int
+  | [], acc => acc
+  | x :: xs, acc => addAll xs (if memb x acc then acc else x :: acc)
+
+/-- The resolvent `(c \ {p}) ∪ (d \ {q})`, duplicate-free. Duplicates must not be kept:
+in DAG-shaped certificates a reused line would otherwise duplicate literals along every
+reuse chain (audit finding A-16). -/
+def resolvent (p q : Int) (c d : List Int) : List Int :=
+  addAll (remove q d) (addAll (remove p c) [])
+
 /-- Resolvent on pivot variable `x`, in whichever orientation applies (left first,
 as in `_resolve` in the Python checker); `none` if neither applies. -/
 def resolve (c d : List Int) (x : Int) : Option (List Int) :=
-  if memb x c && memb (-x) d then some (remove x c ++ remove (-x) d)
-  else if memb (-x) c && memb x d then some (remove (-x) c ++ remove x d)
+  if memb x c && memb (-x) d then some (resolvent x (-x) c d)
+  else if memb (-x) c && memb x d then some (resolvent (-x) x c d)
   else none
 
 /-- Zero-based list lookup. -/
@@ -168,12 +179,41 @@ theorem last_mem {α : Type} : ∀ {l : List α} {a : α}, last? l = some a → 
     simp only [last?] at h
     exact List.Mem.tail _ (last_mem h)
 
+theorem mem_of_memb : ∀ {x : Int} {l : List Int}, memb x l = true → x ∈ l
+  | _, [], h => by simp [memb] at h
+  | _, _ :: _, h => by
+    simp only [memb, Bool.or_eq_true, beq_iff_eq] at h
+    cases h with
+    | inl h => subst h; exact List.Mem.head _
+    | inr h => exact List.Mem.tail _ (mem_of_memb h)
+
+theorem mem_addAll_acc : ∀ {y : Int} {xs acc : List Int}, y ∈ acc → y ∈ addAll xs acc
+  | _, [], _, h => by simp only [addAll]; exact h
+  | _, _ :: _, _, h => by
+    simp only [addAll]
+    apply mem_addAll_acc
+    split
+    next => exact h
+    next => exact List.Mem.tail _ h
+
+theorem mem_addAll : ∀ {y : Int} {xs acc : List Int}, y ∈ xs → y ∈ addAll xs acc
+  | _, [], _, h => by cases h
+  | _, _ :: _, _, h => by
+    simp only [addAll]
+    cases h with
+    | head =>
+      apply mem_addAll_acc
+      split
+      next hm => exact mem_of_memb hm
+      next => exact List.Mem.head _
+    | tail _ h => exact mem_addAll h
+
 /-- Core of soundness: removing complementary literals `p`, `q` from two true
 clauses leaves a true clause. Pivot membership is not needed for soundness. -/
-theorem remove_append_sound {a : Assignment} {p q : Int}
+theorem resolvent_sound {a : Assignment} {p q : Int}
     (hpq : litTrue a q = !litTrue a p) {c d : List Int}
     (hc : clauseTrue a c = true) (hd : clauseTrue a d = true) :
-    clauseTrue a (remove p c ++ remove q d) = true := by
+    clauseTrue a (resolvent p q c d) = true := by
   have ⟨l, hl, hlt⟩ := exists_of_clauseTrue hc
   have ⟨m, hm, hmt⟩ := exists_of_clauseTrue hd
   by_cases h1 : l = p
@@ -181,8 +221,8 @@ theorem remove_append_sound {a : Assignment} {p q : Int}
       intro e
       rw [e, hpq, ← h1, hlt] at hmt
       simp at hmt
-    exact clauseTrue_of_mem (List.mem_append.mpr (Or.inr (mem_remove_of hm hmq))) hmt
-  · exact clauseTrue_of_mem (List.mem_append.mpr (Or.inl (mem_remove_of hl h1))) hlt
+    exact clauseTrue_of_mem (mem_addAll (mem_remove_of hm hmq)) hmt
+  · exact clauseTrue_of_mem (mem_addAll_acc (mem_addAll (mem_remove_of hl h1))) hlt
 
 theorem resolve_sound {a : Assignment} {c d r : List Int} {x : Int} (hx : 0 < x)
     (h : resolve c d x = some r) (hc : clauseTrue a c = true) (hd : clauseTrue a d = true) :
@@ -192,7 +232,7 @@ theorem resolve_sound {a : Assignment} {c d r : List Int} {x : Int} (hx : 0 < x)
   next =>
     simp only [Option.some.injEq] at h
     subst h
-    exact remove_append_sound (litTrue_neg a hx) hc hd
+    exact resolvent_sound (litTrue_neg a hx) hc hd
   next =>
     split at h
     next =>
@@ -201,7 +241,7 @@ theorem resolve_sound {a : Assignment} {c d r : List Int} {x : Int} (hx : 0 < x)
       have hpq : litTrue a x = !litTrue a (-x) := by
         rw [litTrue_neg a hx]
         simp
-      exact remove_append_sound hpq hc hd
+      exact resolvent_sound hpq hc hd
     next => cases h
 
 theorem stepClause_sound {a : Assignment} {f acc : List (List Int)} {c : List Int}
@@ -282,6 +322,11 @@ example : check [[1], [-1]] [.input 0, .input 1, .resolve 0 1 (-1)] = false := b
 example : check [[1], [-1]] [.input 0, .resolve 0 1 1, .input 1] = false := by decide
 -- Final line must be empty.
 example : check [[1, 2], [-1]] [.input 0, .input 1, .resolve 0 1 1] = false := by decide
+-- A reused line (DAG shape): the duplicate-free resolvent keeps clauses small.
+example : check [[1, 2], [-1, 2], [-2, 3], [-2, -3]]
+    [.input 0, .input 1, .resolve 0 1 1, .input 2, .resolve 2 3 2, .input 3, .resolve 2 5 2,
+     .resolve 4 6 3] = true := by decide
+example : resolvent 1 (-1) [1, 2, 3] [-1, 2, 3] = [3, 2] := by decide
 -- The empty certificate is rejected.
 example : check [[]] [] = false := by decide
 

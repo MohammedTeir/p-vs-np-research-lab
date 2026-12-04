@@ -43,6 +43,7 @@ how far the existing results can be trusted, and they motivate Phases 7 and 8
 | A-13 | Medium | Raw experimental data held only in expiring artifacts | Fixed (Phase 5 archive; Phase 3/4 archive in Phase 8) |
 | A-14 | Info | Python and C++ generators differ for the same seed | Documented |
 | A-15 | Low | `verify_assignment` accepts short assignments | Fixed |
+| A-16 | Medium | Lean checker resolvent keeps duplicate literals; stack overflow on DAG certificates | Fixed |
 
 ## 2. Findings
 
@@ -136,6 +137,13 @@ The C++ generator uses `std::mt19937_64` plus `std::shuffle`; Python uses `rando
 
 - **Soundness impact:** none. An out-of-range literal counts as false, so the function could only wrongly *reject*. Accepting a short assignment that satisfies every clause is semantically correct for any extension. The defect is an unclear contract, not a false acceptance.
 - **Fix:** optional `n_vars` argument. When it is given, the assignment length, value types and literal range are validated and violations raise `ValueError`. All in-repository callers (CLI `verify`, `benchmark`, `structured`) now pass `n_vars`. Tests in `tests/test_verifier.py`.
+
+### A-16 — Lean checker resolvent kept duplicate literals (Medium, fixed; found in Phase 9b)
+
+- **Location:** `lean/PnP/Resolution.lean`, `resolve` (as merged in #10): the resolvent was `remove x c ++ remove (-x) d`.
+- **Explanation:** a literal present in both parents appeared twice in the resolvent. In tree-like certificates (Phases 7 and 9) every line is used once, so duplication stays bounded. In DAG-like CDCL certificates a learned line is reused many times, so duplicate counts can grow exponentially along reuse chains. The non-tail-recursive `remove` then overflowed the stack.
+- **Impact:** availability only. `pnpcheck` aborted ("Stack overflow detected") on CDCL certificate seed 25261258 (n = 120) in CI run 47395980833, after accepting 220 DPLL and 114 CDCL certificates. **Soundness was never affected:** a crash cannot produce `ACCEPT`, and `lean-recheck` treats a crash as an error, not as a verdict.
+- **Fix:** a duplicate-free resolvent (`addAll`, `resolvent`); the soundness proofs (`resolvent_sound`, then `check_sound` and `checkFast_sound` unchanged in statement) re-checked by Lean; a kernel-evaluated DAG example with a reused line.
 
 ## 3. Verified correctness arguments
 
