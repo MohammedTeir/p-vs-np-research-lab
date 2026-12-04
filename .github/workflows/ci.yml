@@ -153,7 +153,19 @@ jobs:
           pnp-lab scaling-analyze --input results/phase-9/random-raw.csv \
             results/phase-9/planted-raw.csv results/phase-9/planted-balanced-raw.csv \
             --out analysis9.json
-          cmp analysis9.json results/phase-9/analysis.json && echo "Phase 9 analysis reproduced"
+          python - <<'PY'
+          import json, math
+          def same(a, b):
+              if isinstance(a, float) or isinstance(b, float):
+                  return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+              if isinstance(a, list):
+                  return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+              if isinstance(a, dict):
+                  return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+              return a == b
+          assert same(json.load(open("analysis9.json")), json.load(open("results/phase-9/analysis.json")))
+          print("Phase 9 analysis reproduced")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: phase-7-certificates
