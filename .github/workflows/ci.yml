@@ -97,3 +97,43 @@ jobs:
           path: structured-results/*
           if-no-files-found: error
           retention-days: 30
+
+  certified-unsat-regression:
+    name: Certify archived Phase 5 UNSAT results (Phase 7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Verify archive integrity
+        working-directory: results/phase-5/run-47099947185
+        run: sha256sum -c SHA256SUMS
+      - name: Re-run and certify every recorded UNSAT row
+        run: |
+          pnp-lab certify-experiments \
+            --input results/phase-5/run-47099947185/random-ubuntu-latest/random-raw.csv \
+            --max-decisions 2000 --out certification.csv --certificates-dir certificates
+          # Certificates and counters are deterministic: the result must equal the committed table.
+          diff certification.csv results/phase-7/phase-5-random-unsat-certification.csv
+      - name: Independently re-check one certificate through the CLI
+        run: |
+          python - <<'PY'
+          import csv
+          from pnp_lab.generator import random_k_sat
+          from pnp_lab.dimacs import write_dimacs
+          row = next(csv.DictReader(open("certification.csv")))
+          n = int(row["variables"])
+          write_dimacs(random_k_sat(n, int(row["clauses"]), int(row["k"]), int(row["seed"])), n, "f.cnf")
+          open("hash.txt", "w").write(row["formula_sha256"])
+          PY
+          pnp-lab verify-resolution f.cnf --proof "certificates/$(cat hash.txt).json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-7-certificates
+          path: |
+            certification.csv
+            certificates/
+          retention-days: 30
