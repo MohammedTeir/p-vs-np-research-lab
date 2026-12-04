@@ -32,7 +32,7 @@ MATRIX_FIELDS = (
     "formula_sha256", "status", "solve_ms", "decisions", "propagations", "conflicts",
     "backtracks", "model_verified", "certificate_python", "certificate_lean",
     "certificate_lines", "generated_lines", "resolution_lines", "max_width",
-    "size_bound", "certificate_sha256",
+    "size_bound", "certificate_sha256", "polarity",
 )
 
 
@@ -43,7 +43,7 @@ def canonical_sha256(clauses, n_vars: int) -> str:
 
 
 def solve_cpp(binary, clauses, n_vars: int, *, max_decisions=None, certificate=True,
-              workdir=None):
+              workdir=None, polarity="majority"):
     """Run the C++ solver; return a dict with status, counters, assignment, proof."""
     with tempfile.TemporaryDirectory(dir=workdir) as tmp:
         cnf, cert = Path(tmp) / "f.cnf", Path(tmp) / "c.json"
@@ -53,6 +53,8 @@ def solve_cpp(binary, clauses, n_vars: int, *, max_decisions=None, certificate=T
             args += ["--max-decisions", str(max_decisions)]
         if certificate:
             args += ["--certificate", str(cert)]
+        if polarity != "majority":
+            args += ["--polarity", polarity]
         started = time.perf_counter_ns()
         done = subprocess.run(args, capture_output=True, text=True)
         elapsed = (time.perf_counter_ns() - started) / 1e6
@@ -103,10 +105,11 @@ def proof_shape(clauses, proof):
 
 
 def run_instance(task):
-    binary, lean, family, n, ratio, k, index, seed, budget = task
+    binary, lean, family, n, ratio, k, index, seed, budget, *rest = task
+    polarity = rest[0] if rest else "majority"
     m = round(n * ratio)
     clauses = generate_family(family, n, m, k, seed)
-    r = solve_cpp(binary, clauses, n, max_decisions=budget)
+    r = solve_cpp(binary, clauses, n, max_decisions=budget, polarity=polarity)
     row = {"family": family, "variables": n, "clauses": m, "ratio": f"{ratio:.4f}", "k": k,
            "instance_index": index, "seed": seed,
            "formula_sha256": canonical_sha256(clauses, n), "status": r["status"],
@@ -114,7 +117,8 @@ def run_instance(task):
            "propagations": r["propagations"], "conflicts": r["conflicts"],
            "backtracks": r["backtracks"], "model_verified": "", "certificate_python": "",
            "certificate_lean": "", "certificate_lines": "", "generated_lines": "",
-           "resolution_lines": "", "max_width": "", "size_bound": "", "certificate_sha256": ""}
+           "resolution_lines": "", "max_width": "", "size_bound": "", "certificate_sha256": "",
+           "polarity": polarity}
     if r["status"] == "SAT":
         row["model_verified"] = verify_assignment(clauses, r["assignment"], n)
         if not row["model_verified"]:
@@ -137,18 +141,21 @@ def run_instance(task):
     return row
 
 
-def matrix_tasks(binary, lean, families, sizes, ratios, instances, base_seed, k, budget):
+def matrix_tasks(binary, lean, families, sizes, ratios, instances, base_seed, k, budget,
+                 polarity="majority"):
     """Same seed schedule as `pnp_lab.experimental.run_experiment_matrix`."""
     for fi, family in enumerate(families):
         for si, n in enumerate(sizes):
             for ri, ratio in enumerate(ratios):
                 for ii in range(1, instances + 1):
                     seed = base_seed + fi * 10_000_019 + si * 1_000_003 + ri * 100_003 + ii
-                    yield (binary, lean, family, n, ratio, k, ii, seed, budget)
+                    yield (binary, lean, family, n, ratio, k, ii, seed, budget, polarity)
 
 
-def run_matrix(binary, lean, families, sizes, ratios, instances, base_seed, k, budget, jobs):
-    tasks = list(matrix_tasks(binary, lean, families, sizes, ratios, instances, base_seed, k, budget))
+def run_matrix(binary, lean, families, sizes, ratios, instances, base_seed, k, budget, jobs,
+               polarity="majority"):
+    tasks = list(matrix_tasks(binary, lean, families, sizes, ratios, instances, base_seed, k,
+                              budget, polarity))
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         return list(pool.map(run_instance, tasks, chunksize=1))
 
@@ -230,6 +237,7 @@ def main(argv=None) -> int:
     mx.add_argument("--k", type=int, default=3)
     mx.add_argument("--max-decisions", type=int, required=True)
     mx.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    mx.add_argument("--polarity", choices=("majority", "true"), default="majority")
     mx.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     if args.command == "fuzz":
@@ -245,7 +253,8 @@ def main(argv=None) -> int:
         rows = run_matrix(args.binary, args.lean, families,
                           [int(v) for v in args.vars.split(",")],
                           [float(v) for v in args.ratios.split(",")],
-                          args.instances, args.base_seed, args.k, args.max_decisions, args.jobs)
+                          args.instances, args.base_seed, args.k, args.max_decisions, args.jobs,
+                          args.polarity)
         _write(rows, args.out, MATRIX_FIELDS)
         counts = {s: sum(r["status"] == s for r in rows) for s in ("SAT", "UNSAT", "UNKNOWN")}
         print(json.dumps(counts))

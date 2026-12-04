@@ -451,7 +451,8 @@ private:
             if (values_[variable] == -1 && score > best_score) {
                 best = static_cast<int>(variable);
                 best_score = score;
-                preferred_value = positive_counts_[variable] >= negative_counts_[variable];
+                preferred_value = !options_.majority_polarity ||
+                    positive_counts_[variable] >= negative_counts_[variable];
             }
         }
         return best;

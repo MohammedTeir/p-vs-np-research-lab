@@ -206,9 +206,11 @@ void test_certificates() {
             }
             formula.push_back(std::move(clause));
         }
-        for (const bool pure : {true, false}) {
+        for (const int mode : {0, 1, 2, 3}) {
+            const bool pure = (mode & 1) == 0;
             pnp::SolverOptions plain;
             plain.pure_literal_elimination = pure;
+            plain.majority_polarity = (mode & 2) == 0;
             pnp::SolverOptions certifying = plain;
             certifying.produce_certificate = true;
             const auto a = pnp::solve_dpll(formula, variables, plain);
