@@ -1,0 +1,50 @@
+name: Lean re-check of the full Phase 9 matrix
+
+# Long-running: re-solves every Phase 9 UNSAT row with the C++ solver, confirms the
+# certificate is byte-identical to the recorded one, and checks it with `pnpcheck`
+# (PnP.checkFast, soundness machine-checked). Runs on demand and on pushes to
+# dedicated branches only, so ordinary CI stays fast.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["phase-9-lean-full-*"]
+
+jobs:
+  lean-full-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}
+      - name: Install elan
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the Lean checker
+        working-directory: lean
+        run: lake build
+      - name: Build the C++ solver
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target pnp_cpp -j4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Re-check all 220 Phase 9 UNSAT certificates with Lean
+        run: |
+          python -m pnp_lab.cpp_certificates lean-recheck --binary build/pnp_cpp \
+            --lean lean/.lake/build/bin/pnpcheck --input results/phase-9/random-raw.csv \
+            --out lean-full-matrix.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-9-lean-full-matrix
+          path: lean-full-matrix.csv
+          retention-days: 90

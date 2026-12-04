@@ -43,3 +43,17 @@ def test_cpp_certificates_end_to_end():
     if row["status"] == "UNSAT":
         assert row["certificate_python"] is True
         assert row["certificate_lines"] <= row["size_bound"]
+
+
+def test_steps_text_from_json_matches_steps_text():
+    import json
+    from pnp_lab.cpp_certificates import steps_text_from_json
+    from pnp_lab.lean_bridge import steps_text
+    clauses, n = pigeonhole_cnf(4)
+    proof = solve_with_certificate(clauses, n).proof
+    text = json.dumps({"steps": proof}, separators=(",", ":"), sort_keys=True)
+    assert steps_text_from_json(text) == steps_text(proof)
+    for bad in (text[:-1], text.replace('"kind":"input"', '"kind":"inputx"', 1),
+                text.replace(",", ",,", 1), '{"steps":[]}x'):
+        with pytest.raises(ValueError):
+            steps_text_from_json(bad)
