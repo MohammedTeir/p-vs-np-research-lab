@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iostream>
 #include <random>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -162,6 +163,84 @@ void test_validation() {
     require(rejected_range, "out-of-range literal must be rejected");
 }
 
+// Independent set-based checker (Phase 6 semantics), used only by the tests.
+bool check_certificate(const pnp::Formula& formula, const std::vector<pnp::ProofStep>& proof) {
+    if (proof.empty()) return false;
+    std::vector<std::set<int>> lines;
+    for (std::size_t i = 0; i < proof.size(); ++i) {
+        const auto& step = proof[i];
+        if (step.is_input) {
+            if (step.clause >= formula.size()) return false;
+            lines.emplace_back(formula[step.clause].begin(), formula[step.clause].end());
+            continue;
+        }
+        if (step.left >= i || step.right >= i || step.pivot <= 0) return false;
+        const auto& a = lines[step.left];
+        const auto& b = lines[step.right];
+        const int x = step.pivot;
+        int from_a;
+        if (a.count(x) && b.count(-x)) from_a = x;
+        else if (a.count(-x) && b.count(x)) from_a = -x;
+        else return false;
+        std::set<int> r;
+        for (int l : a) if (l != from_a) r.insert(l);
+        for (int l : b) if (l != -from_a) r.insert(l);
+        lines.push_back(std::move(r));
+    }
+    return lines.back().empty();
+}
+
+void test_certificates() {
+    std::mt19937_64 rng(0xCE27ULL);
+    std::size_t certified = 0;
+    for (unsigned sample = 0; sample < 3000; ++sample) {
+        const std::size_t variables = 1 + rng() % 7;
+        pnp::Formula formula;
+        const unsigned clauses = static_cast<unsigned>(rng() % 36);
+        for (unsigned c = 0; c < clauses; ++c) {
+            pnp::Clause clause;
+            const unsigned width = (rng() % 50 == 0) ? 0U : 1U + static_cast<unsigned>(rng() % 4);
+            for (unsigned j = 0; j < width; ++j) {
+                const int v = 1 + static_cast<int>(rng() % variables);
+                clause.push_back((rng() & 1U) ? v : -v);
+            }
+            formula.push_back(std::move(clause));
+        }
+        for (const bool pure : {true, false}) {
+            pnp::SolverOptions plain;
+            plain.pure_literal_elimination = pure;
+            pnp::SolverOptions certifying = plain;
+            certifying.produce_certificate = true;
+            const auto a = pnp::solve_dpll(formula, variables, plain);
+            const auto b = pnp::solve_dpll(formula, variables, certifying);
+            require(a.status == b.status && a.decisions == b.decisions &&
+                    a.propagations == b.propagations && a.conflicts == b.conflicts &&
+                    a.backtracks == b.backtracks,
+                    "certificate production changed the search");
+            require((b.status == pnp::SolveStatus::sat) == brute_force_sat(formula, variables),
+                    "certifying solver disagrees with brute force");
+            require(a.certificate.empty(), "certificate produced without request");
+            if (b.status == pnp::SolveStatus::unsat) {
+                require(check_certificate(formula, b.certificate), "certificate rejected");
+                ++certified;
+            } else {
+                require(b.certificate.empty(), "certificate attached to a non-UNSAT result");
+            }
+        }
+    }
+    require(certified > 1000, "too few UNSAT samples to exercise the certificate path");
+
+    pnp::SolverOptions certifying;
+    certifying.produce_certificate = true;
+    const auto empty_clause = pnp::solve_dpll({{1}, {}}, 1, certifying);
+    require(empty_clause.certificate.size() == 1 && empty_clause.certificate[0].is_input &&
+            empty_clause.certificate[0].clause == 1, "empty input clause certificate");
+    require(pnp::certificate_json({{true, 0, 0, 0, 0}, {false, 0, 0, 1, 2}}) ==
+            "{\"steps\":[{\"clause\":0,\"kind\":\"input\"},"
+            "{\"kind\":\"resolve\",\"left\":0,\"pivot\":2,\"right\":1}]}",
+            "certificate JSON format");
+}
+
 } // namespace
 
 int main() {
@@ -172,6 +251,7 @@ int main() {
         test_watched_literal_backtracking_corpus();
         test_long_unit_propagation_chain();
         test_validation();
+        test_certificates();
         std::cout << "All C++ DPLL tests passed\n";
         return 0;
     } catch (const std::exception& error) {
