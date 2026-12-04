@@ -22,22 +22,22 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 3 | C++20 DPLL and measured optimisation | Integrated | `phase-3-cpp-optimization` / #3 |
 | 4 | Reproducible benchmarking | Integrated | `phase-4-benchmarking` / #4 |
 | 5 | Descriptive empirical scaling | Integrated; methodology open (A-06) | `phase-5-complexity-analysis` / #5 |
-| 6 | Sound resolution-certificate checker | Ready for external review | `phase-6-mathematical-research` / #6 (+ audit fixes PR) |
-| 7 | Certified UNSAT: DPLL → tree-like resolution | Ready for review | `phase-7-certified-unsat` |
-| 8 | Censoring-aware, unconditional scaling methodology | Planned | — |
+| 6 | Sound resolution-certificate checker | Integrated | `phase-6-mathematical-research` / #6, #7 |
+| 7 | Certified UNSAT: DPLL → tree-like resolution | Integrated | `phase-7-certified-unsat` / #8 |
+| 8 | Censoring-aware, unconditional scaling methodology | In progress | `phase-8-scaling-methodology` |
 | 9 | Beyond tree-like: DAG resolution, CDCL, LRAT import | Planned | — |
 | 10 | Lean 4 formalisation of certificate soundness | Planned | — |
 
-## Phase 6 — resolution certificates (ready for review)
+## Phase 6 — resolution certificates (integrated)
 
 - **Question:** can the project verify a supplied resolution refutation soundly, in polynomial time in input plus certificate size?
 - **Mathematical objectives:** soundness theorem (done, induction proof); well-definedness of the resolvent (Lemma L1, proven project-specific).
 - **Implemented:** `pnp_lab.resolution`, `pnp-lab verify-resolution`, JSON grammar, unit, exhaustive, CLI, mutation and differential tests.
 - **Confirmed findings:** checker soundness (proof); 9 600 random and mutated certificates, zero disagreements with the reference semantics (experimentally observed).
 - **Open problems:** no certificate *producer* (→ Phase 7); the soundness proof is on paper only (→ Phase 10).
-- **Blocking:** independent human review; merge authorisation.
+- **Merged** 2026-12-04 with the repository owner's authorisation (#7 into the phase branch, then #6 into develop).
 
-## Phase 7 — certified UNSAT via tree-like resolution (ready for review)
+## Phase 7 — certified UNSAT via tree-like resolution (integrated)
 
 - **Question:** for every UNSAT answer of the project's DPLL, can a tree-like resolution refutation be constructed from the search, and accepted by the independent Phase 6 checker, with size linear in the number of search nodes?
 - **Why:** closes audit finding A-05. Until now, every UNSAT result in Phases 2–5 was an unverified solver claim. Established background: DPLL search trees correspond to tree-like resolution (Beame–Kautz–Sabharwal 2004 and earlier folklore). Pure-literal elimination is *not* a resolution inference, so its compatibility with the construction has to be proved (see Phase 7 `PHASE.md`).
