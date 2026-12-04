@@ -92,16 +92,23 @@ def corpus(phase7_csv: Path, max_pigeons: int):
         yield f"php-{pigeons}", clauses, n, result.proof
 
 
-def lean_verdict(checker: Path, workdir: Path, clauses, n_vars: int, proof) -> bool:
+def lean_verdict(checker: Path, workdir: Path, clauses, n_vars: int, proof,
+                 reference: bool = False) -> bool:
+    """Verdict of `pnpcheck` (array-based `checkFast`, or list-based `check` if *reference*)."""
     cnf, steps = workdir / "f.cnf", workdir / "p.steps"
     write_dimacs(clauses, n_vars, cnf)
     steps.write_text(steps_text(proof))
-    done = subprocess.run([str(checker), str(cnf), str(steps)], capture_output=True, text=True)
+    flags = ["--reference"] if reference else []
+    done = subprocess.run([str(checker), *flags, str(cnf), str(steps)],
+                          capture_output=True, text=True)
     if done.returncode == 0 and done.stdout.strip() == "ACCEPT":
         return True
     if done.returncode == 1 and done.stdout.strip() == "REJECT":
         return False
     raise RuntimeError(f"pnpcheck failed (exit {done.returncode}): {done.stderr.strip()}")
+
+
+REFERENCE_MAX_LINES = 20_000  # the list-based checker is quadratic
 
 
 def run_differential(checker: Path, phase7_csv: Path, max_pigeons: int, out: Path) -> int:
@@ -113,16 +120,20 @@ def run_differential(checker: Path, phase7_csv: Path, max_pigeons: int, out: Pat
             for mutation, candidate in cases:
                 py = python_verdict(clauses, n, candidate)
                 lean = lean_verdict(checker, work, clauses, n, candidate)
-                disagreements += py != lean
+                ref = (lean_verdict(checker, work, clauses, n, candidate, reference=True)
+                       if len(candidate) <= REFERENCE_MAX_LINES else "")
+                agree = py == lean and ref in ("", py)
+                disagreements += not agree
                 rows.append({"instance": name, "mutation": mutation, "lines": len(candidate),
-                             "python": py, "lean": lean, "agree": py == lean})
+                             "python": py, "lean_fast": lean, "lean_reference": ref,
+                             "agree": agree})
     with open(out, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
     originals = [r for r in rows if r["mutation"] == "original"]
     print(f"{len(rows)} cases ({len(originals)} certificates); "
-          f"Lean accepted {sum(r['lean'] for r in originals)}/{len(originals)} originals; "
+          f"Lean accepted {sum(r['lean_fast'] for r in originals)}/{len(originals)} originals; "
           f"{disagreements} disagreements")
     return disagreements
 

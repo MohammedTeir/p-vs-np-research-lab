@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -49,6 +51,99 @@ struct DecisionFrame {
     int variable;
     bool preferred_value;
     bool tried_alternative = false;
+    std::size_t first_line = 0;  // certificate line refuting the preferred branch
+};
+
+constexpr std::int64_t kNoReason = -3;
+constexpr std::int64_t kDecision = -2;
+constexpr std::int64_t kPure = -1;
+
+int variable_of(int literal) {
+    return literal < 0 ? -literal : literal;
+}
+
+// Append-only certificate lines plus the (sorted, duplicate-free) clause of each.
+// Mirrors pnp_lab.certified._Proof; see docs/experiments/phase-7-construction-proof.md.
+class ProofBuilder {
+public:
+    explicit ProofBuilder(const Formula& formula)
+        : formula_(formula), input_line_(formula.size(), kUnset) {}
+
+    std::size_t input(std::size_t cid) {
+        if (input_line_[cid] != kUnset) return input_line_[cid];
+        std::vector<int> clause = formula_[cid];
+        std::sort(clause.begin(), clause.end());
+        clause.erase(std::unique(clause.begin(), clause.end()), clause.end());
+        input_line_[cid] = push({true, cid, 0U, 0U, 0}, std::move(clause), kUnset, kUnset);
+        return input_line_[cid];
+    }
+
+    std::size_t resolve(std::size_t left, std::size_t right, int pivot) {
+        const auto& a = clauses_[left];
+        const auto& b = clauses_[right];
+        int from_a = 0, from_b = 0;
+        if (contains(left, pivot) && contains(right, -pivot)) { from_a = pivot; from_b = -pivot; }
+        else if (contains(left, -pivot) && contains(right, pivot)) { from_a = -pivot; from_b = pivot; }
+        else throw std::logic_error("certificate construction produced an illegal resolution step");
+        std::vector<int> merged;
+        merged.reserve(a.size() + b.size());
+        std::size_t i = 0, j = 0;
+        while (i < a.size() || j < b.size()) {
+            if (i < a.size() && a[i] == from_a) { ++i; continue; }
+            if (j < b.size() && b[j] == from_b) { ++j; continue; }
+            if (j >= b.size() || (i < a.size() && a[i] < b[j])) merged.push_back(a[i++]);
+            else if (i >= a.size() || b[j] < a[i]) merged.push_back(b[j++]);
+            else { merged.push_back(a[i]); ++i; ++j; }
+        }
+        return push({false, 0U, left, right, pivot}, std::move(merged), left, right);
+    }
+
+    bool contains(std::size_t line, int literal) const {
+        const auto& c = clauses_[line];
+        return std::binary_search(c.begin(), c.end(), literal);
+    }
+
+    const std::vector<int>& clause(std::size_t line) const { return clauses_[line]; }
+    std::size_t size() const { return steps_.size(); }
+
+    std::vector<ProofStep> extract(std::size_t final_line) const {
+        std::vector<char> needed(steps_.size(), 0);
+        needed[final_line] = 1;
+        for (std::size_t line = final_line + 1; line-- > 0;) {
+            if (!needed[line]) continue;
+            if (parents_[line][0] != kUnset) needed[parents_[line][0]] = 1;
+            if (parents_[line][1] != kUnset) needed[parents_[line][1]] = 1;
+        }
+        std::vector<std::size_t> renumber(steps_.size(), kUnset);
+        std::vector<ProofStep> out;
+        for (std::size_t line = 0; line <= final_line; ++line) {
+            if (!needed[line]) continue;
+            renumber[line] = out.size();
+            ProofStep step = steps_[line];
+            if (!step.is_input) {
+                step.left = renumber[step.left];
+                step.right = renumber[step.right];
+            }
+            out.push_back(step);
+        }
+        return out;
+    }
+
+private:
+    static constexpr std::size_t kUnset = std::numeric_limits<std::size_t>::max();
+
+    std::size_t push(ProofStep step, std::vector<int> clause, std::size_t l, std::size_t r) {
+        steps_.push_back(step);
+        clauses_.push_back(std::move(clause));
+        parents_.push_back({l, r});
+        return steps_.size() - 1U;
+    }
+
+    const Formula& formula_;
+    std::vector<std::size_t> input_line_;
+    std::vector<ProofStep> steps_;
+    std::vector<std::vector<int>> clauses_;
+    std::vector<std::array<std::size_t, 2>> parents_;
 };
 
 class WatchedDpll {
@@ -59,7 +154,9 @@ public:
           values_(n_vars + 1U, -1), watches_(2U * n_vars),
           watch_positions_(formula.size(), std::array<std::size_t, 2>{0U, 0U}),
           positive_counts_(n_vars + 1U, 0U), negative_counts_(n_vars + 1U, 0U),
-          polarity_(n_vars + 1U, 0U), watch_counts_(2U * n_vars, 0U) {
+          polarity_(n_vars + 1U, 0U), watch_counts_(2U * n_vars, 0U),
+          certify_(options.produce_certificate), reasons_(n_vars + 1U, kNoReason),
+          trail_position_(n_vars + 1U, 0U), proof_(formula) {
         trail_.reserve(n_vars);
         decisions_.reserve(n_vars);
     }
@@ -79,6 +176,7 @@ public:
             const auto& clause = formula_[cid];
             if (clause.empty()) {
                 ++result_.conflicts;
+                if (certify_) finish_certificate(proof_.input(cid));
                 return SolveStatus::unsat;
             }
             const std::size_t second = clause.size() > 1U ? 1U : 0U;
@@ -86,14 +184,16 @@ public:
             watches_[literal_index(clause[0])].push_back(cid);
             if (second != 0U)
                 watches_[literal_index(clause[second])].push_back(cid);
-            else if (!enqueue(clause[0])) {
+            else if (!enqueue(clause[0], static_cast<std::int64_t>(cid))) {
                 ++result_.conflicts;
+                if (certify_) finish_certificate(unwind(proof_.input(cid), 0U));
                 return SolveStatus::unsat;
             }
         }
 
         if (!propagate()) {
             ++result_.conflicts;
+            if (certify_) finish_certificate(unwind(proof_.input(conflict_cid_), 0U));
             return SolveStatus::unsat;
         }
 
@@ -112,43 +212,107 @@ public:
 
             ++result_.decisions;
             decisions_.push_back({trail_.size(), variable, preferred, false});
-            if (!enqueue(preferred ? variable : -variable))
+            if (!enqueue(preferred ? variable : -variable, kDecision))
                 throw std::logic_error("decision enqueue contradicted an unassigned variable");
 
             for (;;) {
                 if (propagate()) break;
 
                 ++result_.conflicts;
+                // Certificate line falsified by the current trail (Phase 7 theorem).
+                std::size_t line = certify_ ? proof_.input(conflict_cid_) : 0U;
                 bool resumed = false;
                 while (!decisions_.empty()) {
                     auto& frame = decisions_.back();
+                    if (certify_) line = unwind(line, frame.trail_limit + 1U);
                     undo_to(frame.trail_limit);
                     ++result_.backtracks;
                     if (!frame.tried_alternative) {
                         frame.tried_alternative = true;
+                        frame.first_line = line;
                         const int alternative = frame.preferred_value
                             ? -frame.variable : frame.variable;
-                        if (!enqueue(alternative))
+                        if (!enqueue(alternative, kDecision))
                             throw std::logic_error("alternative decision unexpectedly conflicts");
                         resumed = true;
                         break;
                     }
+                    if (certify_) line = combine(frame, line);
                     decisions_.pop_back();
                 }
-                if (!resumed) return SolveStatus::unsat;
+                if (!resumed) {
+                    if (certify_) finish_certificate(unwind(line, 0U));
+                    return SolveStatus::unsat;
+                }
             }
         }
     }
 
 private:
-    bool enqueue(int literal) {
+    bool enqueue(int literal, std::int64_t reason) {
         const auto variable = static_cast<std::size_t>(
             literal < 0 ? -static_cast<std::int64_t>(literal) : literal);
         const std::int8_t wanted = literal > 0 ? 1 : 0;
         if (values_[variable] != -1) return values_[variable] == wanted;
         values_[variable] = wanted;
+        if (certify_) {
+            reasons_[variable] = reason;
+            trail_position_[variable] = trail_.size();
+        }
         trail_.push_back(literal);
         return true;
+    }
+
+    // Lemma U / Lemma P: unwind trail positions >= stop, last first. On entry the
+    // line is falsified by the whole trail; on exit by trail[0, stop).
+    std::size_t unwind(std::size_t line, std::size_t stop) {
+        for (std::size_t i = trail_.size(); i-- > stop;) {
+            const int literal = trail_[i];
+            const auto variable = static_cast<std::size_t>(variable_of(literal));
+            const std::int64_t reason = reasons_[variable];
+            if (reason == kPure) {
+                if (proof_.contains(line, -literal))
+                    throw std::logic_error("pure-literal lemma violated");
+                continue;
+            }
+            if (reason < 0) throw std::logic_error("unwinding reached a decision literal");
+            if (proof_.contains(line, -literal))
+                line = proof_.resolve(line, proof_.input(static_cast<std::size_t>(reason)),
+                                      variable_of(literal));
+        }
+        require_falsified(line, stop);
+        return line;
+    }
+
+    // Decision node on x: D1 refutes the preferred branch, D0 the alternative.
+    std::size_t combine(const DecisionFrame& frame, std::size_t d0) {
+        const int p = frame.preferred_value ? frame.variable : -frame.variable;
+        const std::size_t d1 = frame.first_line;
+        std::size_t line;
+        if (proof_.contains(d1, -p) && proof_.contains(d0, p))
+            line = proof_.resolve(d1, d0, frame.variable);
+        else if (!proof_.contains(d1, -p)) line = d1;
+        else line = d0;
+        require_falsified(line, frame.trail_limit);
+        return line;
+    }
+
+    // Defensive check of the construction invariant: every literal of the line is
+    // false under trail[0, stop).
+    void require_falsified(std::size_t line, std::size_t stop) const {
+        for (const int literal : proof_.clause(line)) {
+            const auto variable = static_cast<std::size_t>(variable_of(literal));
+            if (values_[variable] == -1 || trail_position_[variable] >= stop ||
+                !literal_false(literal, values_))
+                throw std::logic_error("certificate invariant violated");
+        }
+    }
+
+    void finish_certificate(std::size_t line) {
+        if (!proof_.clause(line).empty())
+            throw std::logic_error("certificate does not end with the empty clause");
+        result_.certificate_generated_lines = proof_.size();
+        result_.certificate = proof_.extract(line);
     }
 
     void undo_to(std::size_t limit) {
@@ -197,8 +361,14 @@ private:
                 }
                 if (moved) continue;
 
-                if (literal_false(other_literal, values_)) return false;
-                if (!enqueue(other_literal)) return false;
+                if (literal_false(other_literal, values_)) {
+                    conflict_cid_ = cid;
+                    return false;
+                }
+                if (!enqueue(other_literal, static_cast<std::int64_t>(cid))) {
+                    conflict_cid_ = cid;
+                    return false;
+                }
                 ++result_.propagations;
                 ++position;
             }
@@ -234,7 +404,7 @@ private:
                 (polarity_[variable] == 1U || polarity_[variable] == 2U)) {
                 const int literal = polarity_[variable] == 2U
                     ? static_cast<int>(variable) : -static_cast<int>(variable);
-                if (enqueue(literal)) {
+                if (enqueue(literal, kPure)) {
                     ++result_.propagations;
                     changed = true;
                 }
@@ -300,6 +470,11 @@ private:
     std::vector<int> trail_;
     std::size_t queue_head_ = 0;
     std::vector<DecisionFrame> decisions_;
+    bool certify_;
+    std::vector<std::int64_t> reasons_;
+    std::vector<std::size_t> trail_position_;
+    std::size_t conflict_cid_ = 0;
+    ProofBuilder proof_;
 };
 
 } // namespace
@@ -312,6 +487,22 @@ SolveResult solve_dpll(const Formula& formula, std::size_t n_vars,
     result.status = solver.run();
     if (result.status != SolveStatus::sat) result.assignment.clear();
     return result;
+}
+
+std::string certificate_json(const std::vector<ProofStep>& steps) {
+    std::string out = "{\"steps\":[";
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        if (i) out += ',';
+        const auto& s = steps[i];
+        if (s.is_input)
+            out += "{\"clause\":" + std::to_string(s.clause) + ",\"kind\":\"input\"}";
+        else
+            out += "{\"kind\":\"resolve\",\"left\":" + std::to_string(s.left) +
+                   ",\"pivot\":" + std::to_string(s.pivot) +
+                   ",\"right\":" + std::to_string(s.right) + "}";
+    }
+    out += "]}";
+    return out;
 }
 
 bool verify_assignment(const Formula& formula, std::size_t n_vars,

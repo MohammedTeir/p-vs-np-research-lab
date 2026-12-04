@@ -1,8 +1,9 @@
 import PnP
 
 /-!
-`pnpcheck FORMULA.cnf PROOF.steps` runs `PnP.check`, the function proved sound in
-`PnP/Resolution.lean`. Output `ACCEPT` (exit 0), `REJECT` (exit 1) or a parse or
+`pnpcheck [--reference] FORMULA.cnf PROOF.steps` runs `PnP.checkFast` (proved sound in
+`PnP/Fast.lean`), or with `--reference` the list-based `PnP.check` (proved sound in
+`PnP/Resolution.lean`). Output `ACCEPT` (exit 0), `REJECT` (exit 1) or a parse or
 usage error (exit 2).
 
 Proof format, one step per line (zero-based indices, same order as the JSON
@@ -60,22 +61,26 @@ def parseSteps (s : String) : Option (List Step) := Id.run do
     | some st => out := out.push st
   return some out.toList
 
+def runChecker (useReference : Bool) (cnf prf : String) : IO UInt32 := do
+  let fs ← IO.FS.readFile cnf
+  let ps ← IO.FS.readFile prf
+  match parseDimacs fs, parseSteps ps with
+  | some f, some p =>
+    let ok := if useReference then check f p else checkFast f p
+    if ok then
+      IO.println "ACCEPT"
+      return 0
+    else
+      IO.println "REJECT"
+      return 1
+  | _, _ =>
+    IO.eprintln "parse error"
+    return 2
+
 def main (args : List String) : IO UInt32 := do
   match args with
-  | [cnf, prf] =>
-    let fs ← IO.FS.readFile cnf
-    let ps ← IO.FS.readFile prf
-    match parseDimacs fs, parseSteps ps with
-    | some f, some p =>
-      if check f p then
-        IO.println "ACCEPT"
-        return 0
-      else
-        IO.println "REJECT"
-        return 1
-    | _, _ =>
-      IO.eprintln "parse error"
-      return 2
+  | [cnf, prf] => runChecker false cnf prf
+  | ["--reference", cnf, prf] => runChecker true cnf prf
   | _ =>
-    IO.eprintln "usage: pnpcheck FORMULA.cnf PROOF.steps"
+    IO.eprintln "usage: pnpcheck [--reference] FORMULA.cnf PROOF.steps"
     return 2
