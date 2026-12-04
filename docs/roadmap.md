@@ -26,7 +26,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 7 | Certified UNSAT: DPLL → tree-like resolution | Integrated | `phase-7-certified-unsat` / #8 |
 | 8 | Censoring-aware, unconditional scaling methodology | Integrated | `phase-8-scaling-methodology` / #9 |
 | 9a | Certified C++ solving; scalable verified checking | Integrated | `phase-9-cpp-certificates` / #12, #13, #14 |
-| 9b | Beyond tree-like: DAG resolution, CDCL, LRAT import | Planned | — |
+| 9b | DAG-like certificates from CDCL (LRAT import later) | Ready for review | `phase-9b-cdcl-dag-proofs` |
 | 10 | Lean 4 formalisation of certificate soundness | Integrated | `phase-10-lean-formalization` / #10 |
 
 ## Phase 6 — resolution certificates (integrated)
@@ -69,11 +69,12 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
   - Report: `docs/experiments/phase-9-results-2026-12-04.md`.
 - **Open problems:** the residual H9.4 channel (polarity ablation done: polarity explains most of the effect but not all of it); Python checker memory. The Lean checker now covers the full matrix.
 
-## Phase 9b — beyond tree-like resolution (planned)
+## Phase 9b — DAG-like certificates from CDCL (ready for review)
 
-- **Question:** how do certificate sizes from DAG-like derivations (clause reuse, learning) compare with tree-like certificates on the same instances, and can externally produced proofs (LRAT) be checked by the project's own checker?
-- **Background:** tree-like resolution is exponentially weaker than general resolution (Ben-Sasson–Wigderson 2001). CDCL p-simulates resolution (Pipatsrisawat–Darwiche 2011).
-- **Plan:** an optional DAG-sharing producer; LRAT RUP-chain → resolution translation (RAT steps rejected explicitly); width and size statistics.
+- **Question:** on the same UNSAT formulas, how much shorter are DAG-like CDCL certificates than tree-like DPLL certificates?
+- **Implemented:** `solve_cdcl` with certificates, a correctness note, paired analysis, and a preregistered 500-formula comparison.
+- **Confirmed findings:** about 9.4 times shorter at n = 200; growth rate 0.041 vs 0.055 (difference CI [0.0129, 0.0154]); longer at n ≤ 40; all outcomes verified. Report: `docs/experiments/phase-9b-results-2026-12-04.md`.
+- **Open problems:** LRAT import from external solvers; other CDCL configurations; clause minimisation.
 
 ## Phase 10 — formalisation (integrated)
 
@@ -93,5 +94,5 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 1. Phase 9a merged (#12); polarity ablation merged (#13).
 2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
 3. Done: the Lean checker accepted all 220 Phase 9 certificates (`lean-full-matrix.yml`, up to 6.3 M lines, at most 10.7 s each).
-4. Phase 9b: DAG proofs and LRAT import.
+4. Phase 9b (DAG proofs) ready for review; LRAT import is the remaining part.
 5. Formalise the Phase 7 construction in Lean (lower priority).
