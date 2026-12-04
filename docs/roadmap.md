@@ -24,7 +24,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 5 | Descriptive empirical scaling | Integrated; methodology open (A-06) | `phase-5-complexity-analysis` / #5 |
 | 6 | Sound resolution-certificate checker | Integrated | `phase-6-mathematical-research` / #6, #7 |
 | 7 | Certified UNSAT: DPLL → tree-like resolution | Integrated | `phase-7-certified-unsat` / #8 |
-| 8 | Censoring-aware, unconditional scaling methodology | In progress | `phase-8-scaling-methodology` |
+| 8 | Censoring-aware, unconditional scaling methodology | Ready for review | `phase-8-scaling-methodology` |
 | 9 | Beyond tree-like: DAG resolution, CDCL, LRAT import | Planned | — |
 | 10 | Lean 4 formalisation of certificate soundness | Planned | — |
 
@@ -49,12 +49,12 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Confirmed findings:** H7.1 proved (`docs/experiments/phase-7-construction-proof.md`). H7.2 not refuted: 68/68 Phase 5 random UNSAT rows and PHP 2–8 certified, with exactly matching search counters (`docs/experiments/phase-7-results-2026-12-04.md`). Audit finding A-05 is resolved for all recorded Python-solver results.
 - **Open problems:** the C++ solver emits no certificates; certificates are tree-like (exponentially larger than DAG resolution in general); Python checker throughput.
 
-## Phase 8 — scaling methodology revision (planned)
+## Phase 8 — scaling methodology revision (ready for review)
 
-- **Question:** what can be estimated about how solver work grows with n at a fixed clause density, once censoring and outcome conditioning are handled correctly?
-- **Motivation:** audit A-06, A-07, A-08.
-- **Plan:** unconditional per-cell medians with right-censoring at the budget (median identified while censoring is below 50 %); order-statistic CIs; a bootstrap over instances for fitted parameters; preregistered minimum cell sizes and seed counts; a balanced (q-hidden) planted generator next to the naive one, with the literal-bias statistic reported.
-- **Not claimed:** any asymptotic exponent.
+- **Question:** what can be estimated about how solver work grows with n at a fixed density, once censoring and outcome conditioning are handled correctly?
+- **Implemented:** `pnp_lab.censored`, `pnp-lab scaling-analyze`, the `planted-balanced` generator, a preregistered protocol, and a 2 250-instance matrix in which every outcome is verified.
+- **Confirmed findings:** H8.1 supported descriptively (densities 4.26 and 5.0 are summarised better by an exponential, density 3.0 by a power law with slope about 0.8, for n ≤ 100). H8.2 not supported. Phase 5's conditioned slopes bracket the unconditional estimate. Proposition B proved.
+- **Open problems:** larger n needs the C++ solver (with certificates) or a faster Python core; H8.2 needs more instances at n ≥ 80; the C++ majority-polarity heuristic against the naive planted bias is untested.
 
 ## Phase 9 — beyond tree-like resolution (planned)
 
@@ -76,7 +76,6 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 
 ## Next actions
 
-1. External review of PR #6 and the audit-fix PR #7 (human).
-2. Review of the Phase 7 PR.
-3. Phase 8 (scaling methodology) is the next highest-value task: A-06 affects every Phase 5 conclusion, and Phase 7 now provides certified outcome labels for it.
-4. Archive Phase 4 artifacts as was done for Phase 5 (A-13).
+1. Review and merge Phase 8 after green CI.
+2. Phase 9 or Phase 10. Recommendation: **Phase 10 (Lean formalisation of the Phase 6/7 soundness proofs)** is next. It turns the two pen-and-paper proofs that every certified result in the repository depends on into machine-checked statements. It needs a Lean toolchain in CI, which must be confirmed with the repository owner.
+3. Phase 9 prerequisite: a C++ certificate producer, so that larger n and DAG-style proofs become feasible.

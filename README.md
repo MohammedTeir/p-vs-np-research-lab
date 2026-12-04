@@ -157,3 +157,12 @@ pnp-lab certify-experiments --input results/phase-5/run-47099947185/random-ubunt
 ```
 
 The central research tracker is [docs/roadmap.md](docs/roadmap.md); the 2026-12-04 audit is [docs/audit/2026-12-04-repository-audit.md](docs/audit/2026-12-04-repository-audit.md).
+
+
+## Phase 8 — Scaling methodology (ready for review)
+
+Censoring-aware, outcome-unconditional scaling estimates; a literal-unbiased planted generator; and a preregistered 2 250-instance matrix in which every SAT and UNSAT outcome is independently verified. See [Phase 8 scope](PHASE.md), the [protocol](docs/experiments/phase-8-scaling-protocol.md) and the [results](docs/experiments/phase-8-results-2026-12-04.md).
+
+```bash
+pnp-lab scaling-analyze --input results/phase-8/*-raw.csv --out analysis.json
+```

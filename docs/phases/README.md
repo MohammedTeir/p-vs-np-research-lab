@@ -11,7 +11,7 @@ The phase branches are long-lived workstreams. Each branch contains a `PHASE.md`
 | 5 | `phase-5-complexity-analysis` | Empirical scaling analysis | Merged into develop |
 | 6 | `phase-6-mathematical-research` | Resolution proof certificates and formal verification | Integrated |
 | 7 | `phase-7-certified-unsat` | Certified UNSAT: DPLL → tree-like resolution certificates | Integrated |
-| 8 | `phase-8-scaling-methodology` | Censoring-aware, outcome-unconditional scaling; balanced planted generator | In progress |
+| 8 | `phase-8-scaling-methodology` | Censoring-aware, outcome-unconditional scaling; balanced planted generator | Ready for review |
 
 The central tracker, including planned Phases 8–10, is [docs/roadmap.md](../roadmap.md).
 
