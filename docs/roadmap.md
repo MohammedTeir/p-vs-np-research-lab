@@ -91,7 +91,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 ## Next actions
 
 1. Review and merge Phase 9a after green CI.
-2. H9.4 follow-up (small, preregistered): a polarity ablation (`pnp_cpp` with polarity fixed to True) on the same instances, to test the stated mechanism.
+2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
 3. Run the Lean checker over the full Phase 9 matrix in CI (a scheduled or manual workflow; about 25 certificates exceed 10^6 lines).
 4. Phase 9b: DAG proofs and LRAT import.
 5. Formalise the Phase 7 construction in Lean (lower priority).

@@ -1,0 +1,524 @@
+{
+  "balanced_vs_naive": [
+    {
+      "ci": [
+        -0.40546510810816444,
+        0.1823215567939546
+      ],
+      "log_ratio": -0.1823215567939546,
+      "median_a": 5.0,
+      "median_b": 6.0,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 20
+    },
+    {
+      "ci": [
+        -0.49247648509779407,
+        0.22314355131420976
+      ],
+      "log_ratio": -0.15415067982725836,
+      "median_a": 12.0,
+      "median_b": 14.0,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 40
+    },
+    {
+      "ci": [
+        -0.2762878356274112,
+        0.41985384556026406
+      ],
+      "log_ratio": 0.18859116980754997,
+      "median_a": 32.0,
+      "median_b": 26.5,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 60
+    },
+    {
+      "ci": [
+        -0.16552138388670268,
+        1.127599825541362
+      ],
+      "log_ratio": 0.558171744363189,
+      "median_a": 86.5,
+      "median_b": 49.5,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 80
+    },
+    {
+      "ci": [
+        -0.14169470326368352,
+        0.973952982299413
+      ],
+      "log_ratio": 0.49247648509779424,
+      "median_a": 225.0,
+      "median_b": 137.5,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 100
+    },
+    {
+      "ci": [
+        0.3447627118063842,
+        1.4717232088980947
+      ],
+      "log_ratio": 0.8934623024019125,
+      "median_a": 1093.5,
+      "median_b": 447.5,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 120
+    },
+    {
+      "ci": [
+        0.07637523942476081,
+        1.4333399602440773
+      ],
+      "log_ratio": 0.6259520974963925,
+      "median_a": 2561.0,
+      "median_b": 1369.5,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 140
+    },
+    {
+      "ci": [
+        0.20764631941917988,
+        2.0700302325555704
+      ],
+      "log_ratio": 0.924459599627951,
+      "median_a": 7375.0,
+      "median_b": 2926.0,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 160
+    },
+    {
+      "ci": [
+        0.3784141200881842,
+        1.9528042640592813
+      ],
+      "log_ratio": 1.3649517902260817,
+      "median_a": 25357.0,
+      "median_b": 6476.0,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 180
+    },
+    {
+      "ci": [
+        0.03477501378984069,
+        1.7033332296227341
+      ],
+      "log_ratio": 0.8334293248367586,
+      "median_a": 46532.5,
+      "median_b": 20221.0,
+      "ratio": "4.2600",
+      "resamples": 2000,
+      "status": "ok",
+      "unidentified": 0,
+      "variables": 200
+    }
+  ],
+  "cells": [
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 7.0,
+      "ci_low": 5.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 6.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 20
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 19.0,
+      "ci_low": 10.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 14.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 40
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 35.0,
+      "ci_low": 23.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 26.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 60
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 88.0,
+      "ci_low": 34.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 49.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 80
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 256.0,
+      "ci_low": 87.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 137.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 100
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 590.0,
+      "ci_low": 258.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 447.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 120
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 2011.0,
+      "ci_low": 622.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 1369.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 140
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 4573.0,
+      "ci_low": 930.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 2926.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 160
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 18910.0,
+      "ci_low": 3519.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 6476.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 180
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 39303.0,
+      "ci_low": 8539.0,
+      "family": "planted",
+      "instances": 50,
+      "median": 20221.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 200
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 7.0,
+      "ci_low": 4.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 5.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 20
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 16.0,
+      "ci_low": 10.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 12.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 40
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 39.0,
+      "ci_low": 21.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 32.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 60
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 127.0,
+      "ci_low": 42.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 86.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 80
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 313.0,
+      "ci_low": 154.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 225.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 100
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 1403.0,
+      "ci_low": 532.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 1093.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 120
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 4698.0,
+      "ci_low": 1797.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 2561.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 140
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 12142.0,
+      "ci_low": 4071.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 7375.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 160
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 29523.0,
+      "ci_low": 13323.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 25357.0,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 180
+    },
+    {
+      "censored": 0,
+      "ci_coverage": 0.9671608624357315,
+      "ci_high": 63742.0,
+      "ci_low": 25807.0,
+      "family": "planted-balanced",
+      "instances": 50,
+      "median": 46532.5,
+      "metric": "decisions",
+      "ratio": "4.2600",
+      "sat": 50,
+      "unsat": 0,
+      "variables": 200
+    }
+  ],
+  "fits": [
+    {
+      "bootstrap_resamples": 2000,
+      "bootstrap_unidentified": 0,
+      "exp_holdout_error_log": -0.23024401071203293,
+      "exp_intercept": 0.6289817148588748,
+      "exp_rate": 0.045673950309144895,
+      "exp_rate_ci": [
+        0.04293553835903394,
+        0.04844122768184145
+      ],
+      "exp_rmse_log": 0.1983734121833795,
+      "family": "planted",
+      "fit_status": "descriptive_fit",
+      "holdout_size": 200,
+      "medians": [
+        6.0,
+        14.0,
+        26.5,
+        49.5,
+        137.5,
+        447.5,
+        1369.5,
+        2926.0,
+        6476.0,
+        20221.0
+      ],
+      "power_holdout_error_log": -1.9013292542637377,
+      "power_intercept": -10.25712695800594,
+      "power_rmse_log": 0.945998418036736,
+      "power_slope": 3.5307657589983776,
+      "power_slope_ci": [
+        3.3500238878408672,
+        3.7282335860575415
+      ],
+      "ratio": "4.2600",
+      "sizes": [
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200
+      ]
+    },
+    {
+      "bootstrap_resamples": 2000,
+      "bootstrap_unidentified": 0,
+      "exp_holdout_error_log": 0.3460817124841302,
+      "exp_intercept": 0.3815124675539989,
+      "exp_rate": 0.05296460008213142,
+      "exp_rate_ci": [
+        0.05072058082100947,
+        0.05462931611356002
+      ],
+      "exp_rmse_log": 0.17495356684006613,
+      "family": "planted-balanced",
+      "fit_status": "descriptive_fit",
+      "holdout_size": 200,
+      "medians": [
+        5.0,
+        12.0,
+        32.0,
+        86.5,
+        225.0,
+        1093.5,
+        2561.0,
+        7375.0,
+        25357.0,
+        46532.5
+      ],
+      "power_holdout_error_log": -1.6359382520181853,
+      "power_intercept": -12.45215873197525,
+      "power_rmse_log": 0.9978047905165648,
+      "power_slope": 4.140936224663347,
+      "power_slope_ci": [
+        3.963463256411499,
+        4.279387458621832
+      ],
+      "ratio": "4.2600",
+      "sizes": [
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200
+      ]
+    }
+  ]
+}
