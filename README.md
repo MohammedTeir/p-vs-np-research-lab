@@ -145,9 +145,9 @@ pnp-lab verify-resolution results/unsat.cnf --proof results/proof.json
 A successful result certifies that the supplied resolution derivation ends in the empty clause. Rejection means only that the supplied certificate is invalid; it does not establish SAT. This work does not resolve P versus NP.
 
 
-## Phase 7 — Certified UNSAT (ready for review)
+## Phase 7 — Certified UNSAT
 
-UNSAT answers from the reference DPLL solver can now carry a tree-like resolution refutation, checked by the independent Phase 6 checker. See [Phase 7 scope](PHASE.md), the [construction proof](docs/experiments/phase-7-construction-proof.md) and the [results](docs/experiments/phase-7-results-2026-12-04.md). All 68 recorded Phase 5 random UNSAT outcomes and pigeonhole UNSAT instances with 2–8 pigeons are certified.
+UNSAT answers from the reference DPLL solver can now carry a tree-like resolution refutation, checked by the independent Phase 6 checker. See [Phase 7 scope](docs/phases/phase-7-certified-unsat.md), the [construction proof](docs/experiments/phase-7-construction-proof.md) and the [results](docs/experiments/phase-7-results-2026-12-04.md). All 68 recorded Phase 5 random UNSAT outcomes and pigeonhole UNSAT instances with 2–8 pigeons are certified.
 
 ```bash
 pnp-lab solve formula.cnf --certificate proof.json
@@ -159,10 +159,19 @@ pnp-lab certify-experiments --input results/phase-5/run-47099947185/random-ubunt
 The central research tracker is [docs/roadmap.md](docs/roadmap.md); the 2026-12-04 audit is [docs/audit/2026-12-04-repository-audit.md](docs/audit/2026-12-04-repository-audit.md).
 
 
-## Phase 8 — Scaling methodology (ready for review)
+## Phase 8 — Scaling methodology
 
-Censoring-aware, outcome-unconditional scaling estimates; a literal-unbiased planted generator; and a preregistered 2 250-instance matrix in which every SAT and UNSAT outcome is independently verified. See [Phase 8 scope](PHASE.md), the [protocol](docs/experiments/phase-8-scaling-protocol.md) and the [results](docs/experiments/phase-8-results-2026-12-04.md).
+Censoring-aware, outcome-unconditional scaling estimates; a literal-unbiased planted generator; and a preregistered 2 250-instance matrix in which every SAT and UNSAT outcome is independently verified. See [Phase 8 scope](docs/phases/phase-8-scaling-methodology.md), the [protocol](docs/experiments/phase-8-scaling-protocol.md) and the [results](docs/experiments/phase-8-results-2026-12-04.md).
 
 ```bash
 pnp-lab scaling-analyze --input results/phase-8/*-raw.csv --out analysis.json
+```
+
+## Phase 10 — Lean 4 formalisation
+
+The soundness of the resolution-certificate checker is proved in Lean 4 (`lean/PnP/Resolution.lean`, `theorem check_sound`), using only Lean's standard axioms `propext` and `Quot.sound`. The executable `pnpcheck` runs the proved function. In CI it agrees with the Python checker on every case of a mutation-based differential corpus. See [Phase 10 scope](PHASE.md) and the [results](docs/experiments/phase-10-results-2026-12-04.md).
+
+```bash
+cd lean && lake build && cd ..
+python -m pnp_lab.lean_bridge --checker lean/.lake/build/bin/pnpcheck --out lean-differential.csv
 ```

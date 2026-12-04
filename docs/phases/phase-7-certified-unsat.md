@@ -1,6 +1,6 @@
 # Phase 7 — Certified UNSAT: DPLL search trees as resolution refutations
 
-The Phase 6 scope document is preserved at [docs/phases/phase-6-mathematical-research.md](docs/phases/phase-6-mathematical-research.md).
+The Phase 6 scope document is preserved at [docs/phases/phase-6-mathematical-research.md](phase-6-mathematical-research.md).
 
 ## Research question
 

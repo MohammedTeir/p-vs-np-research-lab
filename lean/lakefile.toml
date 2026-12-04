@@ -1,0 +1,9 @@
+name = "pnp"
+defaultTargets = ["PnP", "pnpcheck"]
+
+[[lean_lib]]
+name = "PnP"
+
+[[lean_exe]]
+name = "pnpcheck"
+root = "Main"
