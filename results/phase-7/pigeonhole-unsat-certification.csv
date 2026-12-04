@@ -1,0 +1,8 @@
+pigeons,holes,variables,clauses,status,decisions,propagations,search_matches_solve,certificate_verified,lines,resolution_lines,max_width,certificate_sha256
+2,1,2,3,UNSAT,0,2,True,True,5,2,2,2bc916505cd7cd2128edbd3e35855ecb0486b5a0ea2c426fb4b3aa79a211e714
+3,2,6,12,UNSAT,1,10,True,True,19,10,2,8d89103abdf7c9d42f4c12dee4c40a9c77f4dc0cf90a1045462fb4ce2b8e19ca
+4,3,12,34,UNSAT,6,56,True,True,74,52,5,5d12ad453aa542106ee20a82abb31f34460395cd1d1d47338e8a49fbed01da52
+5,4,20,75,UNSAT,30,297,True,True,315,270,11,19ab3beceecb523e8babe4021cca84e5957f788411f061e67ee6833903d47000
+6,5,30,141,UNSAT,163,1732,True,True,1643,1562,19,b75db080024e80a7a86d7dcd3211cd915081ac3216456c8b9507fd628f857dda
+7,6,42,238,UNSAT,1027,11654,True,True,10590,10457,29,640f8653143b4784af784a2220850ed0e068f48bce7310dc1869f85b61348352
+8,7,56,372,UNSAT,7487,89505,True,True,79970,79766,41,acae86f708a7e8e0897d5a0b2ecbe77619ff672e8e1782cd4446caaf89849a93
