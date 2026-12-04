@@ -98,6 +98,8 @@ def test_verify_resolution_cli_accepts_certificate(monkeypatch, capsys, tmp_path
         "[]",
         '{"steps": {}}',
         '{"steps": [], "unexpected": true}',
+        '{"steps": [], "steps": []}',
+        '{"steps": [{"kind": "input", "kind": "resolve", "clause": 0}]}',
     ],
 )
 def test_verify_resolution_cli_rejects_malformed_json(
