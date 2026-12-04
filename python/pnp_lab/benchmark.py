@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 from time import perf_counter_ns
 
-from .generator import planted_k_sat, random_k_sat
+from .generator import FAMILIES, generate_family
 from .solver import solve
 from .verifier import verify_assignment
 
@@ -44,8 +44,8 @@ def run_benchmarks(
         raise ValueError("k must be a positive integer")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be an integer")
-    if family not in ("random", "planted"):
-        raise ValueError("family must be 'random' or 'planted'")
+    if family not in FAMILIES:
+        raise ValueError(f"family must be one of {FAMILIES}")
     if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 1:
         raise ValueError("repeats must be a positive integer")
     if (isinstance(max_decisions, bool) or not isinstance(max_decisions, int)
@@ -58,10 +58,7 @@ def run_benchmarks(
             raise ValueError(f"k ({k}) cannot exceed variable count ({n_vars})")
         n_clauses = round(n_vars * ratio)
         instance_seed = seed + size_index * 1_000_003
-        if family == "planted":
-            clauses, _witness = planted_k_sat(n_vars, n_clauses, k, instance_seed)
-        else:
-            clauses = random_k_sat(n_vars, n_clauses, k, instance_seed)
+        clauses = generate_family(family, n_vars, n_clauses, k, instance_seed)
 
         canonical_formula = (
             f"p cnf {n_vars} {len(clauses)}\n"

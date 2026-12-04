@@ -3,6 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 from .benchmark import run_benchmarks
+from .generator import FAMILIES
 
 EXPERIMENT_FIELDS=("family","variables","clauses","ratio","k","instance_index","seed","formula_sha256","status","runtime_ms","decisions","propagations","model_verified")
 SUMMARY_FIELDS=("family","variables","ratio","instances","sat","unsat","unknown","sat_return_rate","median_runtime_ms","runtime_median_ci95_low_ms","runtime_median_ci95_high_ms","p90_runtime_ms","median_decisions","decisions_median_ci95_low","decisions_median_ci95_high","p90_decisions","median_propagations","propagations_median_ci95_low","propagations_median_ci95_high","p90_propagations")
@@ -44,7 +45,7 @@ def run_experiment_matrix(sizes,ratios,seeds_per_group=10,base_seed=42,k=3,famil
     if isinstance(seeds_per_group,bool) or not isinstance(seeds_per_group,int) or seeds_per_group<1: raise ValueError("seeds_per_group must be positive")
     if isinstance(base_seed,bool) or not isinstance(base_seed,int): raise ValueError("base_seed must be integer")
     if isinstance(k,bool) or not isinstance(k,int) or k<1 or any(k>n for n in sizes): raise ValueError("k must be positive and no greater than each size")
-    if not families or any(f not in ("planted","random") for f in families): raise ValueError("invalid families")
+    if not families or any(f not in FAMILIES for f in families): raise ValueError("invalid families")
     if isinstance(max_decisions,bool) or not isinstance(max_decisions,int) or max_decisions<0: raise ValueError("max_decisions must be non-negative")
     rows=[]
     for fi,family in enumerate(families):
