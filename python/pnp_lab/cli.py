@@ -110,7 +110,7 @@ def main():
     elif args.command == "verify":
         n, clauses = read_dimacs(args.file)
         assignment = parse_signed_assignment(args.assignment, n)
-        print("SAT: assignment satisfies formula" if verify_assignment(clauses, assignment) else "NOT SAT: assignment does not satisfy formula")
+        print("SAT: assignment satisfies formula" if verify_assignment(clauses, assignment, n) else "NOT SAT: assignment does not satisfy formula")
     elif args.command == "benchmark":
         rows = run_benchmarks(parse_sizes(args.vars), ratio=args.ratio, k=args.k, seed=args.seed, family=args.family, repeats=args.repeats, max_decisions=args.max_decisions)
         write_csv(rows, args.out)

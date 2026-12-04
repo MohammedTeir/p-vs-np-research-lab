@@ -42,7 +42,7 @@ how far the existing results can be trusted, and they motivate Phases 7 and 8
 | A-12 | Low | CI not run on PRs into phase branches | Fixed |
 | A-13 | Medium | Raw experimental data held only in expiring artifacts | Fixed (Phase 5 archive; Phase 3/4 archive in Phase 8) |
 | A-14 | Info | Python and C++ generators differ for the same seed | Documented |
-| A-15 | Low | `verify_assignment` accepts short assignments | Open |
+| A-15 | Low | `verify_assignment` accepts short assignments | Fixed |
 
 ## 2. Findings
 
@@ -130,9 +130,12 @@ The Phase 5 results report links artifacts that expire on 2027-03-03. Fixed for 
 
 The C++ generator uses `std::mt19937_64` plus `std::shuffle`; Python uses `random.Random.sample`. The same `(n, m, k, seed)` gives different formulas. Cross-language comparisons must exchange DIMACS files (as `tests/cross_language_solver_check.py` does), never seeds. The C++ generator also shuffles all n variables per clause (O(n·m)); this is a performance note, not a correctness issue.
 
-### A-15 — `verify_assignment` accepts assignments shorter than n (Low, open)
+### A-15 — `verify_assignment` accepts assignments shorter than n (Low, fixed)
 
 `python/pnp_lab/verifier.py:5` treats out-of-range literals as false instead of rejecting a short assignment. The CLI path is protected by `parse_signed_assignment`, which requires every variable. Library callers are not protected.
+
+- **Soundness impact:** none. An out-of-range literal counts as false, so the function could only wrongly *reject*. Accepting a short assignment that satisfies every clause is semantically correct for any extension. The defect is an unclear contract, not a false acceptance.
+- **Fix:** optional `n_vars` argument. When it is given, the assignment length, value types and literal range are validated and violations raise `ValueError`. All in-repository callers (CLI `verify`, `benchmark`, `structured`) now pass `n_vars`. Tests in `tests/test_verifier.py`.
 
 ## 3. Verified correctness arguments
 
