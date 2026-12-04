@@ -155,3 +155,55 @@ jobs:
             certification.csv
             certificates/
           retention-days: 30
+
+  lean-formalization:
+    name: Lean 4 soundness proof and differential check (Phase 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}
+      - name: Install elan
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Reject unfinished proofs
+        run: |
+          if grep -rnwE 'sorry|admit|axiom' lean/PnP lean/PnP.lean lean/Main.lean; then
+            echo "unfinished proof or new axiom found"; exit 1
+          fi
+      - name: Build library and checker (type-checks every proof)
+        working-directory: lean
+        run: lake build
+      - name: Axioms used by the soundness theorem
+        working-directory: lean
+        run: |
+          lake env lean AxiomCheck.lean | tee axioms.txt
+          grep -q "check_sound" axioms.txt
+          if grep -q sorryAx axioms.txt; then exit 1; fi
+          # Only Lean's standard axioms are allowed.
+          tr -d '[],' < axioms.txt | tr ' ' '\n' | grep -E '^[A-Za-z]' \
+            | grep -vxE "'?PnP.check_sound'?|depends|on|axioms:?|propext|Classical.choice|Quot.sound" \
+            && { echo "unexpected axiom"; exit 1; } || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Differential check, Lean checker vs Python checker
+        run: |
+          python -m pnp_lab.lean_bridge --checker lean/.lake/build/bin/pnpcheck \
+            --max-pigeons 7 --out lean-differential.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-10-lean-differential
+          path: |
+            lean-differential.csv
+            lean/axioms.txt
+          retention-days: 30
