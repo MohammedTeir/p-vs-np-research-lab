@@ -148,6 +148,12 @@ jobs:
           assert same(json.load(open("analysis.json")), json.load(open("results/phase-8/analysis.json")))
           print("Phase 8 analysis reproduced")
           PY
+      - name: Reproduce the Phase 9 analysis from committed raw data
+        run: |
+          pnp-lab scaling-analyze --input results/phase-9/random-raw.csv \
+            results/phase-9/planted-raw.csv results/phase-9/planted-balanced-raw.csv \
+            --out analysis9.json
+          cmp analysis9.json results/phase-9/analysis.json && echo "Phase 9 analysis reproduced"
       - uses: actions/upload-artifact@v4
         with:
           name: phase-7-certificates

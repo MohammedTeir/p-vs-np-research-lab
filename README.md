@@ -169,9 +169,18 @@ pnp-lab scaling-analyze --input results/phase-8/*-raw.csv --out analysis.json
 
 ## Phase 10 — Lean 4 formalisation
 
-The soundness of the resolution-certificate checker is proved in Lean 4 (`lean/PnP/Resolution.lean`, `theorem check_sound`), using only Lean's standard axioms `propext` and `Quot.sound`. The executable `pnpcheck` runs the proved function. In CI it agrees with the Python checker on every case of a mutation-based differential corpus. See [Phase 10 scope](PHASE.md) and the [results](docs/experiments/phase-10-results-2026-12-04.md).
+The soundness of the resolution-certificate checker is proved in Lean 4 (`lean/PnP/Resolution.lean`, `theorem check_sound`), using only Lean's standard axioms `propext` and `Quot.sound`. The executable `pnpcheck` runs the proved function. In CI it agrees with the Python checker on every case of a mutation-based differential corpus. See [Phase 10 scope](docs/phases/phase-10-lean-formalization.md) and the [results](docs/experiments/phase-10-results-2026-12-04.md).
 
 ```bash
 cd lean && lake build && cd ..
 python -m pnp_lab.lean_bridge --checker lean/.lake/build/bin/pnpcheck --out lean-differential.csv
+```
+
+## Phase 9 — Certified C++ solving
+
+The C++ solver attaches a tree-like resolution refutation to every UNSAT answer (`pnp_cpp solve --in F --certificate C.json`) without changing its search. An array-based Lean checker (`checkFast`, soundness machine-checked) handles certificates with millions of lines. A preregistered matrix of 1 500 instances up to n = 200 has every outcome verified. See [Phase 9 scope](PHASE.md), the [protocol](docs/experiments/phase-9-cpp-certificates-protocol.md) and the [results](docs/experiments/phase-9-results-2026-12-04.md).
+
+```bash
+python -m pnp_lab.cpp_certificates matrix --binary build/pnp_cpp --families random \
+  --vars 20,40,60 --instances 10 --base-seed 1 --max-decisions 100000 --out runs.csv
 ```
