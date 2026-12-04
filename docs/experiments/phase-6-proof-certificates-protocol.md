@@ -94,7 +94,10 @@ The current automated tests cover:
 - A tautological-parent resolution inference whose tautological resolvent is retained, followed by an independent refutation.
 - CLI rejection of malformed JSON syntax, non-object top-level payloads, non-array `steps`, and unexpected top-level fields.
 
-Mutation-based certificate rejection remains a useful future hardening opportunity; it is not claimed as current coverage.
+- Adversarial soundness testing (`tests/test_resolution_soundness.py`): 9 600 random and mutated certificates over formulas with at most four variables are compared with an independently written reference semantics. Every accepted certificate is confirmed UNSAT by truth table, and every derived clause is confirmed entailed. This is finite evidence, not a proof; the proof is in the soundness note.
+- CLI diagnostics for malformed or non-ASCII DIMACS, missing files, deeply nested JSON, and non-integer JSON numbers.
+
+**Lemma L1 (well-definedness of the resolvent).** If both orientations apply to (A, B, x), then x and -x both lie in A and in B, so both orientations yield A ∪ B. The checker's choice of orientation therefore never changes the computed clause. This is checked exhaustively over all two-variable clauses.
 
 Important: a checker rejecting a proposed certificate means only that this certificate is invalid. It does not mean the formula is SAT. Failure to find a refutation is not a satisfiability result.
 
