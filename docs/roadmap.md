@@ -24,9 +24,9 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 5 | Descriptive empirical scaling | Integrated; methodology open (A-06) | `phase-5-complexity-analysis` / #5 |
 | 6 | Sound resolution-certificate checker | Integrated | `phase-6-mathematical-research` / #6, #7 |
 | 7 | Certified UNSAT: DPLL → tree-like resolution | Integrated | `phase-7-certified-unsat` / #8 |
-| 8 | Censoring-aware, unconditional scaling methodology | Ready for review | `phase-8-scaling-methodology` |
+| 8 | Censoring-aware, unconditional scaling methodology | Integrated | `phase-8-scaling-methodology` / #9 |
 | 9 | Beyond tree-like: DAG resolution, CDCL, LRAT import | Planned | — |
-| 10 | Lean 4 formalisation of certificate soundness | Planned | — |
+| 10 | Lean 4 formalisation of certificate soundness | Ready for review | `phase-10-lean-formalization` |
 
 ## Phase 6 — resolution certificates (integrated)
 
@@ -49,7 +49,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Confirmed findings:** H7.1 proved (`docs/experiments/phase-7-construction-proof.md`). H7.2 not refuted: 68/68 Phase 5 random UNSAT rows and PHP 2–8 certified, with exactly matching search counters (`docs/experiments/phase-7-results-2026-12-04.md`). Audit finding A-05 is resolved for all recorded Python-solver results.
 - **Open problems:** the C++ solver emits no certificates; certificates are tree-like (exponentially larger than DAG resolution in general); Python checker throughput.
 
-## Phase 8 — scaling methodology revision (ready for review)
+## Phase 8 — scaling methodology revision (integrated)
 
 - **Question:** what can be estimated about how solver work grows with n at a fixed density, once censoring and outcome conditioning are handled correctly?
 - **Implemented:** `pnp_lab.censored`, `pnp-lab scaling-analyze`, the `planted-balanced` generator, a preregistered protocol, and a 2 250-instance matrix in which every outcome is verified.
@@ -62,11 +62,12 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Background:** tree-like resolution is exponentially weaker than general resolution (Ben-Sasson–Wigderson 2001). CDCL p-simulates resolution (Pipatsrisawat–Darwiche 2011).
 - **Plan:** an optional DAG-sharing producer; LRAT RUP-chain → resolution translation (RAT steps rejected explicitly); width and size statistics.
 
-## Phase 10 — formalisation (planned)
+## Phase 10 — formalisation (ready for review)
 
 - **Question:** can the certificate semantics and the soundness theorem be stated and proved in Lean 4, with a checker whose verdict is backed by the formal proof?
-- **Plan:** Lean definitions of literal, clause, assignment, resolvent and certificate; a machine-checked soundness proof; then either a verified checker run by `#eval`/compilation, or a differential test of the Python checker against the Lean checker.
-- **Blocking:** a Lean toolchain in CI (`elan`, Mathlib caching), which needs infrastructure confirmation.
+- **Implemented:** `lean/PnP/Resolution.lean` (Lean core, no Mathlib, toolchain v4.15.0); executable `pnpcheck` running exactly the proved function; `pnp_lab.lean_bridge` differential driver; CI job `lean-formalization`.
+- **Confirmed findings:** `check_sound` machine-checked, axioms `[propext, Quot.sound]` only. The Lean executable and the Python checker agree on 814 cases (74 certificates plus mutations), with 0 disagreements (experimentally observed). Report: `docs/experiments/phase-10-results-2026-12-04.md`.
+- **Open problems:** parsers and JSON conversion are trusted; list-versus-set equivalence is tested, not proved; the executable is quadratic; the Phase 7 construction (DPLL → refutation) is not formalised.
 
 ## Candidate directions (not yet phases)
 
@@ -76,6 +77,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 
 ## Next actions
 
-1. Review and merge Phase 8 after green CI.
-2. Phase 9 or Phase 10. Recommendation: **Phase 10 (Lean formalisation of the Phase 6/7 soundness proofs)** is next. It turns the two pen-and-paper proofs that every certified result in the repository depends on into machine-checked statements. It needs a Lean toolchain in CI, which must be confirmed with the repository owner.
-3. Phase 9 prerequisite: a C++ certificate producer, so that larger n and DAG-style proofs become feasible.
+1. Review and merge Phase 10 after green CI.
+2. **Phase 9** (recommended next): a certificate-producing C++ solver, so that larger n (Phase 8 open problem) and DAG-style proofs become feasible, checked by both the Python and the Lean checker. An array-based Lean checker proved equal to `check` is a prerequisite for certificates beyond about 10^5 lines.
+3. Formalise the Phase 7 construction in Lean (Lemmas U and P); lower priority, since producer bugs can only cause rejections.
+4. Audit finding A-15 (`verify_assignment` accepts short assignments) is still open; small fix.
