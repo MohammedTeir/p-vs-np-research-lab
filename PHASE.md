@@ -26,7 +26,7 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 2. A pure checker that rejects malformed, out-of-range, forward-referencing, or invalid inference steps.
 3. A proof of checker soundness by induction over certificate lines.
 4. Small exhaustive tests comparing the checker and SAT truth-table semantics on bounded formulas.
-5. A certificate serialization format with deterministic output and useful failure diagnostics.
+5. A strict JSON certificate input format with useful failure diagnostics; canonical certificate generation is explicitly out of scope.
 6. A documented complexity analysis in terms of input literal occurrences and certificate size.
 7. A literature note distinguishing resolution soundness/completeness from resolution proof size and from general SAT solving.
 8. An explicit list of limitations and unresolved proof obligations.
@@ -46,11 +46,12 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 - [x] The checker accepts valid hand-written refutations and rejects the malformed examples currently covered by unit and CLI tests; this is not an exhaustive adversarial proof.
 - [x] Soundness is written as a precise theorem with a complete induction proof.
 - [x] Bounded exhaustive tests enumerate two-variable CNFs, build test-only resolution closures for UNSAT instances, and validate the resulting supplied certificates; rejection of a certificate is not treated as SAT.
-- [ ] Runtime accounting includes the full DIMACS/JSON parsing costs and integer bit lengths; the current note gives the expected hash-set checking bound after parsing.
+- [x] Runtime accounting separates DIMACS/JSON input-size costs, integer decoding costs, and expected hash-set verification work, with assumptions stated.
 - [x] The report separates established resolution completeness, the checker soundness theorem, implementation behavior, and claims explicitly outside scope.
-- [ ] CI passes on a clean checkout and the phase PR is reviewed before merge.
+- [x] CI passes on the final PR head on a clean GitHub Actions checkout (four jobs).
+- [ ] Independent review is complete before merge.
 
-The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). Latest CI for commit `9c1ab248` passed all four jobs. The PR remains Draft pending the remaining hardening work and review.
+The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). Latest CI for final PR head `c6b2a942` passed all four jobs (Python tests, C++ Ubuntu, C++ macOS, and structured pigeonhole smoke test). The PR remains Draft pending independent review; it has not been merged.
 
 ## Implementation sequence
 
@@ -60,7 +61,7 @@ The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-la
 4. Add unit, malformed-input, and bounded exhaustive tests.
 5. Write the soundness proof and complexity analysis.
 6. Review references and state exactly what is known versus what the implementation establishes.
-7. Run CI, inspect the full diff, and open a draft PR to develop.
+7. Run CI, inspect the full diff, and open a draft PR to develop. (Completed for the current PR head; independent review remains outstanding.)
 
 ## Scientific integrity
 
