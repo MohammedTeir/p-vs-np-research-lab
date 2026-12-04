@@ -67,7 +67,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
   - H9.3: the size bound holds; about 11 lines per decision.
   - H9.4: the naive planted bias makes instances about 11.7 times easier for the polarity-reading C++ solver at n = 200, which contrasts with Phase 8's null result for the Python solver.
   - Report: `docs/experiments/phase-9-results-2026-12-04.md`.
-- **Open problems:** the Lean checker has not been run on the full matrix; the H9.4 mechanism needs a polarity ablation; checker memory.
+- **Open problems:** the residual H9.4 channel (polarity ablation done: polarity explains most of the effect but not all of it); Python checker memory. The Lean checker now covers the full matrix.
 
 ## Phase 9b — beyond tree-like resolution (planned)
 
@@ -92,6 +92,6 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 
 1. Review and merge Phase 9a after green CI.
 2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
-3. Run the Lean checker over the full Phase 9 matrix in CI (a scheduled or manual workflow; about 25 certificates exceed 10^6 lines).
+3. Done: the Lean checker accepted all 220 Phase 9 certificates (`lean-full-matrix.yml`, up to 6.3 M lines, at most 10.7 s each).
 4. Phase 9b: DAG proofs and LRAT import.
 5. Formalise the Phase 7 construction in Lean (lower priority).
