@@ -9,7 +9,10 @@ The phase branches are long-lived workstreams. Each branch contains a `PHASE.md`
 | 3 | `phase-3-cpp-optimization` | C++20 solver and measured optimization | Integrated |
 | 4 | `phase-4-benchmarking` | Reproducible benchmark infrastructure | Integrated |
 | 5 | `phase-5-complexity-analysis` | Empirical scaling analysis | Merged into develop |
-| 6 | `phase-6-mathematical-research` | Resolution proof certificates and formal verification | In progress |
+| 6 | `phase-6-mathematical-research` | Resolution proof certificates and formal verification | Ready for review |
+| 7 | `phase-7-certified-unsat` | Certified UNSAT: DPLL → tree-like resolution certificates | In progress |
+
+The central tracker, including planned Phases 8–10, is [docs/roadmap.md](../roadmap.md).
 
 ## Current baseline
 

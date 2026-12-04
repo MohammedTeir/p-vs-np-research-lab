@@ -4,7 +4,9 @@ on:
   push:
     branches: [main, develop, "phase-*"]
   pull_request:
-    branches: [main, develop]
+    # Include phase branches so stacked review PRs (fixes targeting an open
+    # phase branch) are validated before they reach develop.
+    branches: [main, develop, "phase-*"]
 
 jobs:
   python-tests:

@@ -44,6 +44,9 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 - [x] The certificate format and inference rule are specified without ambiguity.
 - [x] Every accepted inference is checked against its exact parent clauses and pivot.
 - [x] The checker accepts valid hand-written refutations and rejects the malformed examples currently covered by unit and CLI tests; this is not an exhaustive adversarial proof.
+- [x] Soundness direction tested adversarially: random and mutated certificates are compared with an independent reference semantics, and every accepted certificate is confirmed UNSAT by truth table (`tests/test_resolution_soundness.py`).
+- [x] Every CLI rejection path (malformed or non-ASCII DIMACS, missing files, invalid or deeply nested JSON) exits with status 2 and a diagnostic, never a traceback.
+- [x] Literature note (deliverable 7): [proof-complexity-literature.md](docs/research/proof-complexity-literature.md).
 - [x] Soundness is written as a precise theorem with a complete induction proof.
 - [x] Bounded exhaustive tests enumerate two-variable CNFs, build test-only resolution closures for UNSAT instances, and validate the resulting supplied certificates; rejection of a certificate is not treated as SAT.
 - [x] Runtime accounting separates DIMACS/JSON input-size costs, integer decoding costs, and expected hash-set verification work, with assumptions stated.
@@ -51,6 +54,10 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 - [ ] Latest PR-head CI is green and independent review is complete before merge; the live check status is tracked on PR #6 rather than duplicated here.
 
 The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). CI is tracked against the current PR head in the [PR checks](https://github.com/MohammedTeir/p-vs-np-research-lab/pull/6). The PR remains Draft pending green checks and independent review; it has not been merged.
+
+## Audit (2026-12-04)
+
+A repository-wide audit is recorded in [docs/audit/2026-12-04-repository-audit.md](docs/audit/2026-12-04-repository-audit.md). Phase 6 findings A-01, A-02, A-03, A-04, A-09, A-11 and A-12 were fixed with regression tests; no soundness defect was found in the checker. The research roadmap beyond Phase 6 is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Implementation sequence
 
