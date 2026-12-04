@@ -84,6 +84,11 @@ Each entry gives: **Statement** (informal but faithful), **Assumptions**, **Esta
 - **Statement:** with n variables and initial width w₀, tree-like refutation size S_T satisfies width ≤ w₀ + log₂ S_T. General refutation size S satisfies width ≤ w₀ + O(√(n log S)). Consequently, large minimum width forces large size.
 - **Relevance:** proof *width* is a cheap, measurable statistic that Phase 7 certificates can report. Width lower bounds are how C2–C4 are proved uniformly.
 
+### C6. Tree-like vs general resolution ○
+- E. Ben-Sasson, R. Impagliazzo and A. Wigderson, "Near optimal separation of tree-like and general resolution", *Combinatorica* 24(4):585–603, 2004 ○.
+- **Statement (as commonly cited):** there are formula families with general resolution refutations of size S whose tree-like refutations need size exp(Ω(S / log S)). Tree-like resolution is therefore (almost maximally) exponentially weaker than general resolution in the worst case.
+- **Relevance:** Phase 9b compares tree-like (DPLL) and DAG-like (CDCL) certificates. The theorem is a worst-case separation and does not predict the gap on random 3-CNF, where both systems need exponential size (C4).
+
 ## D. Fine-grained and algorithmic results
 
 ### D1. Exponential Time Hypothesis ✔

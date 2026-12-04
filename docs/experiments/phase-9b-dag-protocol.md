@@ -1,13 +1,13 @@
 # Phase 9b protocol — tree-like vs DAG-like certificates on the same formulas (preregistered)
 
-**Status: frozen before data collection.** This file is committed before any Phase 9b matrix data. Deviations go into the results report with reasons.
+**Status: frozen before data collection.** This file is committed before any Phase 9b matrix data. (Amended before any data: corrected the literature reference to C6.) Deviations go into the results report with reasons.
 
 ## 1. Questions
 
 - **Q9b.1.** Does every CDCL answer on the Phase 9 random formulas carry a verified witness (model or refutation)? Does it agree with the Phase 9 DPLL answer on every formula?
 - **Q9b.2.** On formulas that both solvers refute, how much smaller are the CDCL (DAG-like) certificates than the DPLL (tree-like) ones, and how does the gap change with n?
 
-Background (established): tree-like resolution is exponentially weaker than general resolution in the worst case (Ben-Sasson, Impagliazzo and Wigderson 2004; literature note C5), and CDCL with restarts p-simulates resolution (Pipatsrisawat–Darwiche 2011). Neither theorem predicts the gap for two specific heuristics on random 3-CNF, where *both* systems need exponential size (Chvátal–Szemerédi). That is what is measured here, descriptively.
+Background (established): tree-like resolution is exponentially weaker than general resolution in the worst case (Ben-Sasson, Impagliazzo and Wigderson 2004; literature note C6), and CDCL with restarts p-simulates resolution (Pipatsrisawat–Darwiche 2011). Neither theorem predicts the gap for two specific heuristics on random 3-CNF, where *both* systems need exponential size (Chvátal–Szemerédi). That is what is measured here, descriptively.
 
 ## 2. Design (fixed)
 
