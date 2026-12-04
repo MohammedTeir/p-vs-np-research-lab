@@ -1,0 +1,20 @@
+{
+  "base_seed": 20261203,
+  "family": "random",
+  "machine": "x86_64",
+  "max_decisions": 2000,
+  "phase": 5,
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16 (main, Oct 26 2026, 02:48:44) [GCC 15.2.0]",
+  "ratios": "3.0,4.0,4.26,5.0",
+  "recorded_at_utc": "2026-12-03T11:52:14.657168+00:00",
+  "run_attempt": 1,
+  "run_id": "47099947185",
+  "runner_arch": "X64",
+  "runner_label": "ubuntu-latest",
+  "runner_os": "Linux",
+  "seeds_per_group": 10,
+  "sizes": "20,40,60,80,100",
+  "source_commit": "cb9a0ec8eea212ec2e51f2e12ab574e5cbeb697f",
+  "workflow_ref": "MohammedTeir/p-vs-np-research-lab/.github/workflows/phase-5-scaling.yml@refs/heads/phase-5-complexity-analysis"
+}
