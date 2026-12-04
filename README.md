@@ -184,3 +184,7 @@ The C++ solver attaches a tree-like resolution refutation to every UNSAT answer 
 python -m pnp_lab.cpp_certificates matrix --binary build/pnp_cpp --families random \
   --vars 20,40,60 --instances 10 --base-seed 1 --max-decisions 100000 --out runs.csv
 ```
+
+## Phase 9b — DAG-like certificates from CDCL
+
+`pnp_cpp solve --algorithm cdcl --certificate C.json` runs a clause-learning solver whose refutations reuse learned-clause lines (a DAG). On the same 500 formulas, these certificates are about 9.4 times shorter than the tree-like DPLL certificates at n = 200, and grow more slowly. All 220 are accepted by the Lean checker. See [Phase 9b scope](PHASE.md) and the [results](docs/experiments/phase-9b-results-2026-12-04.md).

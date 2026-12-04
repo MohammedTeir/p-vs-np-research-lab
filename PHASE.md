@@ -14,7 +14,8 @@ Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [
 - [x] Tests: C++ `test_cdcl_certificates` (3 000 small formulas checked by brute force and an independent checker; 40 formulas at n = 60 compared with DPLL; Release and ASan/UBSan); CLI fuzz; `tests/test_dag_analysis.py`.
 - [x] `pnp_lab.dag_analysis` (paired estimators); preregistered protocol; 500-formula matrix; report.
 - [x] Literature note C6 (tree-like vs general separation) added.
-- [ ] Lean re-check of all CDCL certificates (CI) and green CI on the PR.
+- [x] Lean re-check of all 220 CDCL certificates (CI run 47398237380), after fixing audit finding A-16 (Lean resolvent duplicates; availability only).
+- [ ] Green CI on the PR.
 
 ## Results (labelled)
 

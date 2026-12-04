@@ -4,7 +4,9 @@ Protocol: [phase-9b-dag-protocol.md](phase-9b-dag-protocol.md), frozen in commit
 
 ## 1. H9b.1 — correctness (supported)
 
-500/500 outcomes verified: 280 models and 220 refutations, accepted by the Python checker. None censored. The CDCL answer equals the Phase 9 DPLL answer on all 500 formulas: the paired analysis raises an error on any disagreement, and none occurred. The Lean checker re-checks every CDCL certificate in CI (`lean-full-matrix.yml`); see the addendum. *(Experimentally observed.)*
+500/500 outcomes verified: 280 models and 220 refutations, accepted by the Python checker. None censored. The CDCL answer equals the Phase 9 DPLL answer on all 500 formulas: the paired analysis raises an error on any disagreement, and none occurred. *(Experimentally observed.)*
+
+**Lean addendum.** The first Lean re-check (CI run 47395980833) aborted with a stack overflow on a CDCL certificate. The cause was a performance defect in the Lean checker, now audit finding A-16: duplicate literals in the resolvent multiplied along reuse chains in DAG-shaped certificates. Soundness was not affected. After the fix, CI run 47398237380 re-checked **all 220 CDCL certificates (220/220 accepted)** and, again, all 220 DPLL certificates, each byte-identical to the recorded one (`results/phase-9b/lean-full-matrix-cdcl.csv`, `results/phase-9/lean-full-matrix.csv`).
 
 ## 2. Certificate length on the same UNSAT formulas
 
