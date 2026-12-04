@@ -112,14 +112,13 @@ See the separate [Phase 4 Structured Benchmark workflow](.github/workflows/phase
 The first full default execution produced 400 formulas (200 random and 200 planted), plus a 10-instance pigeonhole smoke suite. See the [Phase 4 execution report](docs/experiments/phase-4-results-2026-12-02.md) for outcome counts, runtime summaries, UNKNOWN handling, artifact provenance, and limitations.
 
 
-## Phase 5 — Complexity analysis (in progress)
+## Phase 5 — Complexity analysis (completed in develop)
 
-Phase 5 adds structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
+Phase 5 added structural CNF metrics and descriptive power-law/log-log plus exponential/log-linear scaling analysis. The analysis keeps random, planted, and structured formula families separate; stratifies by outcome; and excludes decision-budget UNKNOWN cases from completed-solve scaling fits while retaining them in outcome counts.
 
-The current analysis primitives are in `python/pnp_lab/complexity.py`, with deterministic tests in `tests/test_complexity.py`. See the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) for the candidate matrix, metric definitions, censoring rules, and scientific limitations.
+The completed predeclared matrix and cross-runner audit are documented in the [Phase 5 protocol](docs/experiments/phase-5-complexity-protocol.md) and [Phase 5 results report](docs/experiments/phase-5-results-2026-12-03.md). The analysis primitives are in `python/pnp_lab/complexity.py`, with tests in `tests/test_complexity.py`.
 
 A fitted slope is an empirical summary of a finite, matched dataset. It is not a proof of an asymptotic complexity class or a lower bound, and these experiments cannot resolve P versus NP.
-
 
 Run the Phase 5 analysis against a raw experiment CSV:
 
@@ -130,4 +129,17 @@ pnp-lab complexity-analyze --input results/phase-5-random-raw.csv \
   --fits-out results/phase-5-fits.csv
 ```
 
-The [Phase 5 Complexity Scaling workflow](.github/workflows/phase-5-scaling.yml) runs random and planted matrices on Ubuntu and macOS and retains the raw, structural, scaling, fit, and metadata artifacts.
+The [Phase 5 Complexity Scaling workflow](.github/workflows/phase-5-scaling.yml) retains raw, structural, scaling, fit, and metadata artifacts.
+
+
+## Phase 6 — Mathematical research (in progress)
+
+Phase 6 implements a strict resolution-refutation certificate checker for propositional CNF, a soundness proof by induction, and an explicit verification-complexity analysis. The checker verifies a supplied proof; it does not discover one. See [Phase 6 scope](PHASE.md), the [certificate protocol](docs/experiments/phase-6-proof-certificates-protocol.md), and the [soundness proof](docs/experiments/phase-6-resolution-soundness.md).
+
+Verify a resolution certificate with:
+
+```bash
+pnp-lab verify-resolution results/unsat.cnf --proof results/proof.json
+```
+
+A successful result certifies that the supplied resolution derivation ends in the empty clause. Rejection means only that the supplied certificate is invalid; it does not establish SAT. This work does not resolve P versus NP.

@@ -57,7 +57,10 @@ if(BUILD_TESTING)
             bad_header
             clause_count_mismatch
             out_of_range_literal
-            unterminated_clause)
+            unterminated_clause
+            attached_comment
+            plus_sign_literal
+            underscore_literal)
         add_test(
             NAME dimacs_cli_${case_name}
             COMMAND ${CMAKE_COMMAND}

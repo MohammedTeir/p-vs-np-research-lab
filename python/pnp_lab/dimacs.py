@@ -1,4 +1,17 @@
+import re
 from pathlib import Path
+
+# DIMACS integers are plain ASCII decimal tokens. Python's int() additionally
+# accepts forms such as "1_0" and "+1", which the C++ reader rejects; using an
+# explicit grammar keeps both readers in agreement (audit finding A-03).
+_LITERAL = re.compile(r"-?[0-9]+")
+_COUNT = re.compile(r"[0-9]+")
+
+
+def _parse_int(token: str, pattern, what: str) -> int:
+    if not pattern.fullmatch(token):
+        raise ValueError(f"invalid DIMACS {what}: {token!r}")
+    return int(token)
 
 def write_dimacs(clauses, n_vars: int, path):
     clauses = [tuple(int(x) for x in c) for c in clauses]
@@ -23,16 +36,16 @@ def read_dimacs(path):
                 continue
             if line.startswith("p"):
                 parts = line.split()
-                if len(parts) != 4 or parts[1] != "cnf" or n_vars is not None:
+                if len(parts) != 4 or parts[0] != "p" or parts[1] != "cnf" or n_vars is not None:
+                    raise ValueError(f"invalid DIMACS header: {line}")
+                if not (_COUNT.fullmatch(parts[2]) and _COUNT.fullmatch(parts[3])):
                     raise ValueError(f"invalid DIMACS header: {line}")
                 n_vars, n_clauses = int(parts[2]), int(parts[3])
-                if n_vars < 0 or n_clauses < 0:
-                    raise ValueError("negative DIMACS header count")
                 continue
             if n_vars is None:
                 raise ValueError("header must precede clauses")
             for token in line.split():
-                lit = int(token)
+                lit = _parse_int(token, _LITERAL, "literal")
                 if lit == 0:
                     if any(abs(x) > n_vars for x in pending):
                         raise ValueError("literal exceeds declared variable count")

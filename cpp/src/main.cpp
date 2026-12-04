@@ -39,7 +39,9 @@ DimacsInput read_dimacs(const std::string& path) {
     while (std::getline(input, line)) {
         std::istringstream stream(line);
         std::string first;
-        if (!(stream >> first) || first == "c") continue;
+        // A comment line is any line whose first non-blank character is 'c'
+        // (matching the Python reader, audit finding A-04).
+        if (!(stream >> first) || first.front() == 'c') continue;
         if (first == "p") {
             if (has_header) throw std::runtime_error("duplicate DIMACS header");
             std::string format, vars, clauses, extra;
@@ -55,6 +57,11 @@ DimacsInput read_dimacs(const std::string& path) {
         if (!has_header) throw std::runtime_error("DIMACS data appears before header");
         std::string token = first;
         do {
+            // DIMACS literals are plain decimal tokens: optional '-', then digits.
+            const std::size_t digits_from = token.front() == '-' ? 1U : 0U;
+            if (token.size() == digits_from ||
+                token.find_first_not_of("0123456789", digits_from) != std::string::npos)
+                throw std::runtime_error("invalid DIMACS literal: " + token);
             std::size_t consumed = 0;
             long long value = 0;
             try { value = std::stoll(token, &consumed); }
