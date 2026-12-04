@@ -9,6 +9,7 @@ add_library(pnp_solver
     cpp/src/cnf.cpp
     cpp/src/generator.cpp
     cpp/src/solver.cpp
+    cpp/src/cdcl.cpp
     cpp/src/solver_baseline.cpp
 )
 target_include_directories(pnp_solver PUBLIC cpp/include)

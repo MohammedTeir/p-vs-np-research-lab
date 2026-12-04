@@ -88,7 +88,7 @@ DimacsInput read_dimacs(const std::string& path) {
 }
 
 void usage() {
-    std::cerr << "Usage: pnp_cpp solve --in FILE [--max-decisions N] [--certificate FILE] [--polarity majority|true]\n"
+    std::cerr << "Usage: pnp_cpp solve --in FILE [--max-decisions N] [--certificate FILE] [--polarity majority|true] [--algorithm dpll|cdcl]\n"
               << "       pnp_cpp generate --vars N --clauses M --k K --seed S --out FILE\n";
 }
 
@@ -99,13 +99,18 @@ int main(int argc, char** argv) {
         if (argc < 2) { usage(); return 2; }
         const std::string command = argv[1];
         if (command == "solve") {
-            std::string input_path, certificate_path;
+            std::string input_path, certificate_path, algorithm = "dpll";
             pnp::SolverOptions options;
             for (int i = 2; i < argc; ++i) {
                 const std::string key = argv[i];
                 if (key == "--in" && i + 1 < argc) input_path = argv[++i];
                 else if (key == "--max-decisions" && i + 1 < argc)
                     options.max_decisions = parse_size(argv[++i], "decision budget");
+                else if (key == "--algorithm" && i + 1 < argc) {
+                    algorithm = argv[++i];
+                    if (algorithm != "dpll" && algorithm != "cdcl")
+                        throw std::invalid_argument("--algorithm must be dpll or cdcl");
+                }
                 else if (key == "--polarity" && i + 1 < argc) {
                     const std::string mode = argv[++i];
                     if (mode == "majority") options.majority_polarity = true;
@@ -120,7 +125,9 @@ int main(int argc, char** argv) {
             }
             if (input_path.empty()) throw std::invalid_argument("--in is required");
             const auto instance = read_dimacs(input_path);
-            const auto result = pnp::solve_dpll(instance.formula, instance.variables, options);
+            const auto result = algorithm == "cdcl"
+                ? pnp::solve_cdcl(instance.formula, instance.variables, options)
+                : pnp::solve_dpll(instance.formula, instance.variables, options);
             if (result.status == pnp::SolveStatus::sat) {
                 std::cout << "s SATISFIABLE\nv";
                 for (std::size_t variable = 1; variable < result.assignment.size(); ++variable)

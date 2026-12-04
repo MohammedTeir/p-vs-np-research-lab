@@ -1,46 +1,37 @@
-# Phase 9 — Certified C++ solving at larger n
+# Phase 9b — DAG-like certificates from clause learning
 
-Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [Phase 7](docs/phases/phase-7-certified-unsat.md), [Phase 8](docs/phases/phase-8-scaling-methodology.md), [Phase 10](docs/phases/phase-10-lean-formalization.md) (completed before this phase).
+Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [Phase 7](docs/phases/phase-7-certified-unsat.md), [Phase 8](docs/phases/phase-8-scaling-methodology.md), [Phase 9a](docs/phases/phase-9a-cpp-certificates.md), [Phase 10](docs/phases/phase-10-lean-formalization.md).
 
 ## Research questions
 
-1. Can the C++ solver produce a resolution refutation for every UNSAT answer, without changing its search, so that its results become as trustworthy as the Python solver's?
-2. Can those certificates, which are millions of lines long, be checked by a checker with a machine-checked soundness proof?
-3. With certified runs up to n = 200: how do decisions and certificate size grow, and does the naive planted bias help a polarity-reading solver? (Preregistered as H9.1–H9.4.)
-
-## Scope
-
-This phase is the first half of the roadmap's Phase 9 (*9a*): tree-like certificates from the C++ solver, plus scalable checking. DAG-style proofs, clause learning and LRAT import (*9b*) remain planned.
+1. Can a CDCL solver in this repository produce DAG-like resolution refutations that the existing checkers (Python and the formally verified Lean checker) accept?
+2. On the same UNSAT formulas, how much shorter are DAG-like certificates than the tree-like DPLL certificates, and how does the gap change with n? (Preregistered as H9b.1–H9b.3.)
 
 ## Deliverables and acceptance criteria
 
-- [x] `pnp_cpp solve --certificate FILE`: reason tracking and trail unwinding. This is the Phase 7 construction; Lemmas U and P do not depend on the branching rule. Defensive invariant checks throw on any violation. JSON is byte-compatible with the Phase 6 grammar.
-- [x] C++ unit test `test_certificates`: 3 000 random formulas × 2 pure-literal settings; identical counters with and without certificates; brute-force agreement; an independent set-based checker in the test. Passes in Release and under ASan/UBSan.
-- [x] `lean/PnP/Fast.lean`: `checkFast` (arrays) with its own soundness theorem `checkFast_sound`, axioms `[propext, Quot.sound]`. `pnpcheck` uses it by default; `--reference` runs the list-based `check`.
-- [x] `pnp_lab.cpp_certificates`: `fuzz`, `pigeonhole`, `matrix` (Phase 8 seed schedule; every SAT model and UNSAT certificate verified; size bound enforced).
-- [x] CI: three-way differential test (Python / `checkFast` / `check`), C++ fuzz, and C++ PHP 2–8 and smoke-matrix certificates checked by both Python and Lean.
-- [x] Preregistered protocol (commit 34f0c46), full matrix (1 500 instances), report.
+- [x] `solve_cdcl` / `pnp_cpp solve --algorithm cdcl`: 1UIP, VSIDS, phase saving, Luby restarts. Each learned clause is one certificate line derived by its conflict-analysis resolution chain and compared with the learned clause at run time. `ProofBuilder` is shared with DPLL via `cpp/src/proof_builder.hpp`.
+- [x] Correctness note (Lemmas A and B, theorem): [phase-9b-cdcl-proof.md](docs/experiments/phase-9b-cdcl-proof.md).
+- [x] Tests: C++ `test_cdcl_certificates` (3 000 small formulas checked by brute force and an independent checker; 40 formulas at n = 60 compared with DPLL; Release and ASan/UBSan); CLI fuzz; `tests/test_dag_analysis.py`.
+- [x] `pnp_lab.dag_analysis` (paired estimators); preregistered protocol; 500-formula matrix; report.
+- [x] Literature note C6 (tree-like vs general separation) added.
+- [x] Lean re-check of all 220 CDCL certificates (CI run 47398237380), after fixing audit finding A-16 (Lean resolvent duplicates; availability only).
 - [ ] Green CI on the PR.
 
 ## Results (labelled)
 
-- **Proven project-specific (machine-checked):** `checkFast_sound`.
-- **Proven project-specific (paper; carries over from Phase 7):** correctness and size bound of the construction. The proofs do not use the branching rule.
+- **Proven project-specific (paper):** correctness of the CDCL certificate construction.
 - **Experimentally observed:**
-  - H9.1 supported: 1 280/1 280 models and 220/220 certificates verified; certificates up to 6.3 M lines.
-  - H9.2 supported: an exponential summarises random 3-SAT medians far better than a power law for n ≤ 200.
-  - H9.3: the bound always held; about 11 certificate lines per decision.
-  - H9.4 supported: balanced planted instances need about 11.7 times more decisions than naive ones at n = 200, CI of the log ratio [1.39, 3.26].
-  - See [phase-9-results-2026-12-04.md](docs/experiments/phase-9-results-2026-12-04.md).
-- **Not established:** asymptotic rates, the mechanism behind H9.4, anything about P vs NP.
+  - H9b.1: 500/500 verified, and agreement with DPLL on all 500.
+  - H9b.2: DAG certificates are about 9.4 times shorter at n = 200, CI of the log ratio [2.02, 2.32].
+  - H9b.3: lower growth rate, 0.041 vs 0.055, difference CI [0.0129, 0.0154].
+  - Not predicted: at n ≤ 40 the DAG certificates are longer.
+  - Report: [phase-9b-results-2026-12-04.md](docs/experiments/phase-9b-results-2026-12-04.md).
+- **Not established:** minimum proof sizes, asymptotics, other CDCL configurations, anything about P vs NP.
 
 ## Limitations
 
-- Resolved after the PR: the Lean checker accepted all 220 matrix certificates (CI run 47392722857, `results/phase-9/lean-full-matrix.csv`).
-- The Python checker needs about 4.6 GB for an n = 200 certificate.
-- Certificates are tree-like; DAG proofs would be much smaller (9b).
-- One C++ solver configuration; the H9.4 mechanism needs a polarity ablation.
+One CDCL configuration; no clause deletion or minimisation; LRAT import (external solvers) not done.
 
 ## Reproduction
 
-See section 2 of the protocol. Each command is deterministic, apart from wall-clock time. `scaling-analyze` reproduces `results/phase-9/analysis.json` byte for byte.
+See section 2 of the protocol. `dag_analysis` reproduces `results/phase-9b/dag-analysis.json` byte for byte.

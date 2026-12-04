@@ -33,7 +33,7 @@ MATRIX_FIELDS = (
     "formula_sha256", "status", "solve_ms", "decisions", "propagations", "conflicts",
     "backtracks", "model_verified", "certificate_python", "certificate_lean",
     "certificate_lines", "generated_lines", "resolution_lines", "max_width",
-    "size_bound", "certificate_sha256", "polarity",
+    "size_bound", "certificate_sha256", "polarity", "algorithm",
 )
 
 
@@ -44,7 +44,7 @@ def canonical_sha256(clauses, n_vars: int) -> str:
 
 
 def solve_cpp(binary, clauses, n_vars: int, *, max_decisions=None, certificate=True,
-              workdir=None, polarity="majority", parse_proof=True):
+              workdir=None, polarity="majority", parse_proof=True, algorithm="dpll"):
     """Run the C++ solver; return a dict with status, counters, assignment, proof."""
     with tempfile.TemporaryDirectory(dir=workdir) as tmp:
         cnf, cert = Path(tmp) / "f.cnf", Path(tmp) / "c.json"
@@ -56,6 +56,8 @@ def solve_cpp(binary, clauses, n_vars: int, *, max_decisions=None, certificate=T
             args += ["--certificate", str(cert)]
         if polarity != "majority":
             args += ["--polarity", polarity]
+        if algorithm != "dpll":
+            args += ["--algorithm", algorithm]
         started = time.perf_counter_ns()
         done = subprocess.run(args, capture_output=True, text=True)
         elapsed = (time.perf_counter_ns() - started) / 1e6
@@ -117,7 +119,8 @@ def lean_recheck(binary, checker, rows, workdir=None):
         if canonical_sha256(clauses, n) != row["formula_sha256"]:
             raise RuntimeError(f"formula hash mismatch for seed {seed}")
         r = solve_cpp(binary, clauses, n, polarity=row.get("polarity") or "majority",
-                      parse_proof=False, workdir=workdir)
+                      algorithm=row.get("algorithm") or "dpll", parse_proof=False,
+                      workdir=workdir)
         digest = hashlib.sha256(r["certificate_text"].encode()).hexdigest()
         if digest != row["certificate_sha256"]:
             raise RuntimeError(f"certificate differs from the recorded one for seed {seed}")
@@ -167,9 +170,11 @@ def proof_shape(clauses, proof):
 def run_instance(task):
     binary, lean, family, n, ratio, k, index, seed, budget, *rest = task
     polarity = rest[0] if rest else "majority"
+    algorithm = rest[1] if len(rest) > 1 else "dpll"
     m = round(n * ratio)
     clauses = generate_family(family, n, m, k, seed)
-    r = solve_cpp(binary, clauses, n, max_decisions=budget, polarity=polarity)
+    r = solve_cpp(binary, clauses, n, max_decisions=budget, polarity=polarity,
+                  algorithm=algorithm)
     row = {"family": family, "variables": n, "clauses": m, "ratio": f"{ratio:.4f}", "k": k,
            "instance_index": index, "seed": seed,
            "formula_sha256": canonical_sha256(clauses, n), "status": r["status"],
@@ -178,7 +183,7 @@ def run_instance(task):
            "backtracks": r["backtracks"], "model_verified": "", "certificate_python": "",
            "certificate_lean": "", "certificate_lines": "", "generated_lines": "",
            "resolution_lines": "", "max_width": "", "size_bound": "", "certificate_sha256": "",
-           "polarity": polarity}
+           "polarity": polarity, "algorithm": algorithm}
     if r["status"] == "SAT":
         row["model_verified"] = verify_assignment(clauses, r["assignment"], n)
         if not row["model_verified"]:
@@ -191,9 +196,9 @@ def run_instance(task):
             if not row["certificate_lean"]:
                 raise RuntimeError(f"Lean checker rejected certificate for seed {seed}")
         resolution_lines, width = proof_shape(clauses, proof)
-        # Phase 7 size proposition: lines <= m + P + N_d.
-        bound = m + r["propagations"] + r["decisions"]
-        if len(proof) > bound:
+        # Phase 7 size proposition (DPLL only): lines <= m + P + N_d.
+        bound = m + r["propagations"] + r["decisions"] if algorithm == "dpll" else ""
+        if algorithm == "dpll" and len(proof) > bound:
             raise RuntimeError(f"size bound violated for seed {seed}")
         row.update(certificate_lines=len(proof), generated_lines=r["generated_lines"],
                    resolution_lines=resolution_lines, max_width=width, size_bound=bound,
@@ -202,25 +207,26 @@ def run_instance(task):
 
 
 def matrix_tasks(binary, lean, families, sizes, ratios, instances, base_seed, k, budget,
-                 polarity="majority"):
+                 polarity="majority", algorithm="dpll"):
     """Same seed schedule as `pnp_lab.experimental.run_experiment_matrix`."""
     for fi, family in enumerate(families):
         for si, n in enumerate(sizes):
             for ri, ratio in enumerate(ratios):
                 for ii in range(1, instances + 1):
                     seed = base_seed + fi * 10_000_019 + si * 1_000_003 + ri * 100_003 + ii
-                    yield (binary, lean, family, n, ratio, k, ii, seed, budget, polarity)
+                    yield (binary, lean, family, n, ratio, k, ii, seed, budget, polarity,
+                           algorithm)
 
 
 def run_matrix(binary, lean, families, sizes, ratios, instances, base_seed, k, budget, jobs,
-               polarity="majority"):
+               polarity="majority", algorithm="dpll"):
     tasks = list(matrix_tasks(binary, lean, families, sizes, ratios, instances, base_seed, k,
-                              budget, polarity))
+                              budget, polarity, algorithm))
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         return list(pool.map(run_instance, tasks, chunksize=1))
 
 
-def fuzz(binary, trials: int, seed: int = 1) -> dict:
+def fuzz(binary, trials: int, seed: int = 1, algorithm: str = "dpll") -> dict:
     """Random small formulas: brute-force agreement, counters unchanged by certificate
     production, and every UNSAT certificate accepted by the Python checker."""
     rng = random.Random(seed)
@@ -230,8 +236,8 @@ def fuzz(binary, trials: int, seed: int = 1) -> dict:
         clauses = [tuple(rng.choice((-1, 1)) * rng.randint(1, n)
                          for _ in range(rng.randint(0 if rng.random() < 0.02 else 1, 4)))
                    for _ in range(rng.randint(0, 45))]
-        with_cert = solve_cpp(binary, clauses, n)
-        without = solve_cpp(binary, clauses, n, certificate=False)
+        with_cert = solve_cpp(binary, clauses, n, algorithm=algorithm)
+        without = solve_cpp(binary, clauses, n, certificate=False, algorithm=algorithm)
         keys = ("status", "decisions", "propagations", "conflicts", "backtracks")
         if any(with_cert[key] != without[key] for key in keys):
             raise AssertionError(f"certificate production changed the search: {clauses}")
@@ -281,6 +287,7 @@ def main(argv=None) -> int:
     f.add_argument("--binary", required=True)
     f.add_argument("--trials", type=int, default=2000)
     f.add_argument("--seed", type=int, default=1)
+    f.add_argument("--algorithm", choices=("dpll", "cdcl"), default="dpll")
     p = sub.add_parser("pigeonhole")
     p.add_argument("--binary", required=True)
     p.add_argument("--lean")
@@ -304,10 +311,11 @@ def main(argv=None) -> int:
     mx.add_argument("--max-decisions", type=int, required=True)
     mx.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     mx.add_argument("--polarity", choices=("majority", "true"), default="majority")
+    mx.add_argument("--algorithm", choices=("dpll", "cdcl"), default="dpll")
     mx.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     if args.command == "fuzz":
-        print(json.dumps(fuzz(args.binary, args.trials, args.seed)))
+        print(json.dumps(fuzz(args.binary, args.trials, args.seed, args.algorithm)))
     elif args.command == "lean-recheck":
         with open(args.input, newline="") as handle:
             rows = [r for r in csv.DictReader(handle)
@@ -329,7 +337,7 @@ def main(argv=None) -> int:
                           [int(v) for v in args.vars.split(",")],
                           [float(v) for v in args.ratios.split(",")],
                           args.instances, args.base_seed, args.k, args.max_decisions, args.jobs,
-                          args.polarity)
+                          args.polarity, args.algorithm)
         _write(rows, args.out, MATRIX_FIELDS)
         counts = {s: sum(r["status"] == s for r in rows) for s in ("SAT", "UNSAT", "UNKNOWN")}
         print(json.dumps(counts))

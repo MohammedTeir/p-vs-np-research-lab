@@ -7,7 +7,7 @@ name: Lean re-check of the full Phase 9 matrix
 on:
   workflow_dispatch:
   push:
-    branches: ["phase-9-lean-full-*"]
+    branches: ["phase-9-lean-full-*", "phase-9b-*"]
 
 jobs:
   lean-full-matrix:
@@ -42,9 +42,20 @@ jobs:
           python -m pnp_lab.cpp_certificates lean-recheck --binary build/pnp_cpp \
             --lean lean/.lake/build/bin/pnpcheck --input results/phase-9/random-raw.csv \
             --out lean-full-matrix.csv
+      - name: Re-check all Phase 9b CDCL (DAG-like) certificates with Lean
+        run: |
+          if [ ! -f results/phase-9b/random-cdcl-raw.csv ]; then
+            echo "No Phase 9b data on this commit; skipped."; exit 0
+          fi
+          python -m pnp_lab.cpp_certificates lean-recheck --binary build/pnp_cpp \
+            --lean lean/.lake/build/bin/pnpcheck --input results/phase-9b/random-cdcl-raw.csv \
+            --out lean-full-matrix-cdcl.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: phase-9-lean-full-matrix
-          path: lean-full-matrix.csv
+          if-no-files-found: warn
+          path: |
+            lean-full-matrix.csv
+            lean-full-matrix-cdcl.csv
           retention-days: 90

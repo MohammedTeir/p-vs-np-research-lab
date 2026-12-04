@@ -48,6 +48,13 @@ struct SolveResult {
 
 SolveResult solve_dpll(const Formula& formula, std::size_t n_vars,
                        const SolverOptions& options = {});
+// Phase 9b: conflict-driven clause learning (1UIP, VSIDS, phase saving, Luby
+// restarts). With produce_certificate, an UNSAT answer carries a DAG-like resolution
+// refutation in which every learned clause is one derived line. Ignores the
+// DPLL-specific options (pure_literal_elimination, majority_polarity).
+SolveResult solve_cdcl(const Formula& formula, std::size_t n_vars,
+                       const SolverOptions& options = {});
+
 // Serialise in the Phase 6 JSON grammar, byte-identical to Python's
 // json.dumps({"steps": ...}, separators=(",", ":"), sort_keys=True).
 std::string certificate_json(const std::vector<ProofStep>& steps);
