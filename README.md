@@ -143,3 +143,17 @@ pnp-lab verify-resolution results/unsat.cnf --proof results/proof.json
 ```
 
 A successful result certifies that the supplied resolution derivation ends in the empty clause. Rejection means only that the supplied certificate is invalid; it does not establish SAT. This work does not resolve P versus NP.
+
+
+## Phase 7 — Certified UNSAT (ready for review)
+
+UNSAT answers from the reference DPLL solver can now carry a tree-like resolution refutation, checked by the independent Phase 6 checker. See [Phase 7 scope](PHASE.md), the [construction proof](docs/experiments/phase-7-construction-proof.md) and the [results](docs/experiments/phase-7-results-2026-12-04.md). All 68 recorded Phase 5 random UNSAT outcomes and pigeonhole UNSAT instances with 2–8 pigeons are certified.
+
+```bash
+pnp-lab solve formula.cnf --certificate proof.json
+pnp-lab verify-resolution formula.cnf --proof proof.json
+pnp-lab certify-experiments --input results/phase-5/run-47099947185/random-ubuntu-latest/random-raw.csv \
+  --max-decisions 2000 --out certification.csv
+```
+
+The central research tracker is [docs/roadmap.md](docs/roadmap.md); the 2026-12-04 audit is [docs/audit/2026-12-04-repository-audit.md](docs/audit/2026-12-04-repository-audit.md).

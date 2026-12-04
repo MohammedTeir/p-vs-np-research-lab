@@ -32,7 +32,7 @@ how far the existing results can be trusted, and they motivate Phases 7 and 8
 | A-02 | Medium | Phase 6 test coverage (soundness direction) | Fixed |
 | A-03 | Medium | DIMACS grammar divergence (Python) | Fixed |
 | A-04 | Low | DIMACS comment divergence (C++) | Fixed |
-| A-05 | High (methodology) | UNSAT outcomes are uncertified in Phases 2–5 | Open → Phase 7 |
+| A-05 | High (methodology) | UNSAT outcomes are uncertified in Phases 2–5 | Resolved by Phase 7 (Python-solver results) |
 | A-06 | High (methodology) | Phase 5 fits: status-conditioned, tiny cells, censoring | Open → Phase 8 |
 | A-07 | Medium (methodology) | Planted generator has a provable literal bias | Documented; open |
 | A-08 | Low | Percentile-bootstrap median CI with n = 10 | Documented; open |

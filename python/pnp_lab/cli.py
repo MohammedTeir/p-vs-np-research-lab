@@ -4,6 +4,7 @@ from .generator import random_k_sat, planted_k_sat
 from .verifier import verify_assignment, parse_signed_assignment
 from .solver import solve
 from .resolution import verify_resolution_refutation
+from .certified import CERTIFICATION_FIELDS, certify_experiment_rows, solve_with_certificate
 from .benchmark import parse_sizes, run_benchmarks, write_csv
 from .experimental import EXPERIMENT_FIELDS, SUMMARY_FIELDS, parse_ratios, run_experiment_matrix, summarize_experiments, write_experiment_csv
 from .structured import STRUCTURED_FIELDS, run_pigeonhole_benchmarks, summarize_pigeonhole, write_structured_csv, structured_metadata
@@ -40,6 +41,8 @@ def main():
     sat = sub.add_parser("solve")
     sat.add_argument("file")
     sat.add_argument("--max-decisions", type=int, default=None)
+    sat.add_argument("--certificate", default=None,
+                     help="on UNSAT, write a resolution refutation (Phase 6 JSON) to this path")
     bench = sub.add_parser("benchmark")
     bench.add_argument("--vars", required=True, help="comma-separated variable counts")
     bench.add_argument("--ratio", type=float, default=4.0)
@@ -74,6 +77,13 @@ def main():
     resolution = sub.add_parser("verify-resolution")
     resolution.add_argument("file", help="DIMACS CNF input")
     resolution.add_argument("--proof", required=True, help="JSON resolution certificate")
+    certify = sub.add_parser("certify-experiments",
+                             help="re-run recorded UNSAT rows and verify resolution certificates")
+    certify.add_argument("--input", required=True, help="Phase 4/5 raw experiment CSV")
+    certify.add_argument("--max-decisions", type=int, required=True,
+                         help="decision budget used for the original run")
+    certify.add_argument("--out", required=True)
+    certify.add_argument("--certificates-dir", default=None)
     args = parser.parse_args()
 
     if args.command == "generate":
@@ -196,13 +206,42 @@ def main():
         print("UNSAT: valid resolution refutation certificate")
     elif args.command == "solve":
         n, clauses = read_dimacs(args.file)
-        result = solve(clauses, n, max_decisions=args.max_decisions)
+        if args.certificate is None:
+            result = solve(clauses, n, max_decisions=args.max_decisions)
+        else:
+            result = solve_with_certificate(clauses, n, max_decisions=args.max_decisions)
         print(f"Status: {result.status}")
         print(f"Decisions: {result.decisions}")
         print(f"Propagations: {result.propagations}")
         if result.assignment is not None:
             signed = [str(i if value else -i) for i, value in enumerate(result.assignment, start=1)]
             print("Assignment:", " ".join(signed))
+        if args.certificate is not None and result.status == "UNSAT":
+            target = Path(args.certificate)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps({"steps": result.proof}) + "\n", encoding="ascii")
+            print(f"Certificate: {args.certificate} ({result.proof_stats['lines']} lines)")
+            print("Check independently with: pnp-lab verify-resolution "
+                  f"{args.file} --proof {args.certificate}")
+    elif args.command == "certify-experiments":
+        import csv
+        with open(args.input, encoding="utf-8", newline="") as stream:
+            raw_rows = list(csv.DictReader(stream))
+        rows = certify_experiment_rows(raw_rows, args.max_decisions, args.certificates_dir)
+        target = Path(args.out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("w", encoding="utf-8", newline="") as output:
+            writer = csv.DictWriter(output, fieldnames=CERTIFICATION_FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
+        verified = sum(1 for r in rows if r["certificate_verified"])
+        matches = sum(1 for r in rows if r["search_matches"])
+        print(f"Recorded UNSAT rows: {len(rows)}")
+        print(f"Certificates verified: {verified}")
+        print(f"Re-runs matching recorded search counters: {matches}")
+        print(f"CSV: {args.out}")
+        if verified != len(rows):
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

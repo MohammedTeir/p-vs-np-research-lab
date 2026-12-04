@@ -23,7 +23,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 4 | Reproducible benchmarking | Integrated | `phase-4-benchmarking` / #4 |
 | 5 | Descriptive empirical scaling | Integrated; methodology open (A-06) | `phase-5-complexity-analysis` / #5 |
 | 6 | Sound resolution-certificate checker | Ready for external review | `phase-6-mathematical-research` / #6 (+ audit fixes PR) |
-| 7 | Certified UNSAT: DPLL → tree-like resolution | In progress | `phase-7-certified-unsat` |
+| 7 | Certified UNSAT: DPLL → tree-like resolution | Ready for review | `phase-7-certified-unsat` |
 | 8 | Censoring-aware, unconditional scaling methodology | Planned | — |
 | 9 | Beyond tree-like: DAG resolution, CDCL, LRAT import | Planned | — |
 | 10 | Lean 4 formalisation of certificate soundness | Planned | — |
@@ -37,7 +37,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Open problems:** no certificate *producer* (→ Phase 7); the soundness proof is on paper only (→ Phase 10).
 - **Blocking:** independent human review; merge authorisation.
 
-## Phase 7 — certified UNSAT via tree-like resolution (in progress)
+## Phase 7 — certified UNSAT via tree-like resolution (ready for review)
 
 - **Question:** for every UNSAT answer of the project's DPLL, can a tree-like resolution refutation be constructed from the search, and accepted by the independent Phase 6 checker, with size linear in the number of search nodes?
 - **Why:** closes audit finding A-05. Until now, every UNSAT result in Phases 2–5 was an unverified solver claim. Established background: DPLL search trees correspond to tree-like resolution (Beame–Kautz–Sabharwal 2004 and earlier folklore). Pure-literal elimination is *not* a resolution inference, so its compatibility with the construction has to be proved (see Phase 7 `PHASE.md`).
@@ -46,6 +46,8 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
   - H7.2 (experimental): every UNSAT outcome in the Phase 5 random corpus and the Phase 4 pigeonhole UNSAT rows yields an accepted certificate. A single failure would falsify a solver UNSAT claim or the construction, and must be reported, not hidden.
 - **Measurements:** certificate lines, maximum width, and search-tree size. Labelled descriptive; compared qualitatively with Haken and Chvátal–Szemerédi, never claimed to confirm them.
 - **Acceptance:** construction proof written; generator plus checker integrated in the CLI; regression and fuzz tests; certified re-analysis of the Phase 5 UNSAT rows; report.
+- **Confirmed findings:** H7.1 proved (`docs/experiments/phase-7-construction-proof.md`). H7.2 not refuted: 68/68 Phase 5 random UNSAT rows and PHP 2–8 certified, with exactly matching search counters (`docs/experiments/phase-7-results-2026-12-04.md`). Audit finding A-05 is resolved for all recorded Python-solver results.
+- **Open problems:** the C++ solver emits no certificates; certificates are tree-like (exponentially larger than DAG resolution in general); Python checker throughput.
 
 ## Phase 8 — scaling methodology revision (planned)
 
@@ -74,6 +76,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 
 ## Next actions
 
-1. External review of PR #6 and the audit-fix PR (human).
-2. Phase 7 implementation and certified Phase 5 re-analysis (in progress).
-3. Archive Phase 4 artifacts as was done for Phase 5 (A-13).
+1. External review of PR #6 and the audit-fix PR #7 (human).
+2. Review of the Phase 7 PR.
+3. Phase 8 (scaling methodology) is the next highest-value task: A-06 affects every Phase 5 conclusion, and Phase 7 now provides certified outcome labels for it.
+4. Archive Phase 4 artifacts as was done for Phase 5 (A-13).
