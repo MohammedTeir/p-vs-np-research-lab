@@ -53,7 +53,7 @@ def run_pigeonhole_benchmarks(pigeon_counts, hole_offsets=(-1, 0), max_decisions
             runtime_ms = (perf_counter_ns() - started) / 1_000_000
             verified = ""
             if result.status == "SAT":
-                verified = verify_assignment(clauses, result.assignment)
+                verified = verify_assignment(clauses, result.assignment, n_vars)
                 if not verified:
                     raise RuntimeError("solver returned an invalid SAT assignment")
             rows.append({
