@@ -176,14 +176,22 @@ def main():
         print(f"Scaling CSV: {args.scaling_out}")
         print(f"Fits CSV: {args.fits_out}")
     elif args.command == "verify-resolution":
-        n, clauses = read_dimacs(args.file)
+        # Every rejection path reports a diagnostic and exits with status 2;
+        # malformed inputs must never surface as an uncaught traceback
+        # (audit finding A-01). UnicodeDecodeError is a ValueError subclass.
+        try:
+            n, clauses = read_dimacs(args.file)
+        except (OSError, ValueError) as exc:
+            parser.error(f"invalid DIMACS formula: {exc}")
         try:
             with open(args.proof, encoding="utf-8") as stream:
                 payload = json.load(stream, object_pairs_hook=_reject_duplicate_json_keys)
             if not isinstance(payload, dict) or set(payload) != {"steps"}:
                 raise ValueError("proof JSON must be an object containing only a steps array")
             verify_resolution_refutation(clauses, n, payload["steps"])
-        except (OSError, json.JSONDecodeError, ValueError) as exc:
+        except RecursionError:
+            parser.error("invalid resolution certificate: JSON nesting is too deep")
+        except (OSError, ValueError) as exc:
             parser.error(f"invalid resolution certificate: {exc}")
         print("UNSAT: valid resolution refutation certificate")
     elif args.command == "solve":

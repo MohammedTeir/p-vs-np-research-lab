@@ -118,3 +118,73 @@ def test_verify_resolution_cli_rejects_malformed_json(
 
     assert exc.value.code == 2
     assert "invalid resolution certificate" in capsys.readouterr().err
+
+
+_VALID_PROOF = (
+    '{"steps": [{"kind": "input", "clause": 0}, {"kind": "input", "clause": 1},'
+    ' {"kind": "resolve", "left": 0, "right": 1, "pivot": 1}]}'
+)
+
+
+@pytest.mark.parametrize(
+    "formula_bytes",
+    [
+        b"p cnf 1 2\n1 0\n-1\n",          # unterminated clause
+        b"p cnf 1 2\n1 0\n-1 0\n\xff\n",  # non-ASCII byte
+        b"no header\n",
+    ],
+)
+def test_verify_resolution_cli_reports_malformed_dimacs(
+    monkeypatch, capsys, tmp_path, formula_bytes
+):
+    formula = tmp_path / "bad.cnf"
+    formula.write_bytes(formula_bytes)
+    proof = tmp_path / "proof.json"
+    proof.write_text(_VALID_PROOF, encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        run_cli(monkeypatch, capsys,
+                ["verify-resolution", str(formula), "--proof", str(proof)])
+    assert exc.value.code == 2
+    assert "invalid DIMACS formula" in capsys.readouterr().err
+
+
+def test_verify_resolution_cli_reports_missing_files(monkeypatch, capsys, tmp_path):
+    proof = tmp_path / "proof.json"
+    proof.write_text(_VALID_PROOF, encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        run_cli(monkeypatch, capsys,
+                ["verify-resolution", str(tmp_path / "missing.cnf"), "--proof", str(proof)])
+    assert exc.value.code == 2
+    formula = tmp_path / "unsat.cnf"
+    write_dimacs([(1,), (-1,)], 1, formula)
+    with pytest.raises(SystemExit) as exc:
+        run_cli(monkeypatch, capsys,
+                ["verify-resolution", str(formula), "--proof", str(tmp_path / "none.json")])
+    assert exc.value.code == 2
+
+
+def test_verify_resolution_cli_rejects_deeply_nested_json(monkeypatch, capsys, tmp_path):
+    formula = tmp_path / "unsat.cnf"
+    write_dimacs([(1,), (-1,)], 1, formula)
+    proof = tmp_path / "deep.json"
+    depth = 200_000
+    proof.write_text('{"steps": ' + "[" * depth + "]" * depth + "}", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        run_cli(monkeypatch, capsys,
+                ["verify-resolution", str(formula), "--proof", str(proof)])
+    assert exc.value.code == 2
+    assert "invalid resolution certificate" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("pivot", ["1.0", "NaN", "Infinity", "true", '"1"', "null"])
+def test_verify_resolution_cli_rejects_non_integer_json_numbers(
+    monkeypatch, capsys, tmp_path, pivot
+):
+    formula = tmp_path / "unsat.cnf"
+    write_dimacs([(1,), (-1,)], 1, formula)
+    proof = tmp_path / "proof.json"
+    proof.write_text(_VALID_PROOF.replace('"pivot": 1', f'"pivot": {pivot}'), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        run_cli(monkeypatch, capsys,
+                ["verify-resolution", str(formula), "--proof", str(proof)])
+    assert exc.value.code == 2
