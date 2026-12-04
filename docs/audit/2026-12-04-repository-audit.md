@@ -33,14 +33,14 @@ how far the existing results can be trusted, and they motivate Phases 7 and 8
 | A-03 | Medium | DIMACS grammar divergence (Python) | Fixed |
 | A-04 | Low | DIMACS comment divergence (C++) | Fixed |
 | A-05 | High (methodology) | UNSAT outcomes are uncertified in Phases 2–5 | Resolved by Phase 7 (Python-solver results) |
-| A-06 | High (methodology) | Phase 5 fits: status-conditioned, tiny cells, censoring | Open → Phase 8 |
-| A-07 | Medium (methodology) | Planted generator has a provable literal bias | Documented; open |
-| A-08 | Low | Percentile-bootstrap median CI with n = 10 | Documented; open |
+| A-06 | High (methodology) | Phase 5 fits: status-conditioned, tiny cells, censoring | Resolved by Phase 8 (new estimators, re-analysis) |
+| A-07 | Medium (methodology) | Planted generator has a provable literal bias | Balanced generator added (Phase 8); effect on reference solver not detected (H8.2) |
+| A-08 | Low | Percentile-bootstrap median CI with n = 10 | Order-statistic CI added (Phase 8); Phase 4 summary CSVs unchanged |
 | A-09 | Low | Undefined behaviour negating `INT_MIN` in `write_dimacs` | Fixed |
 | A-10 | Info | SATLIB `%` trailer unsupported | Documented limitation |
 | A-11 | Low | Phase 6 deliverable 7 (literature note) missing | Fixed |
 | A-12 | Low | CI not run on PRs into phase branches | Fixed |
-| A-13 | Medium | Raw experimental data held only in expiring artifacts | Fixed for Phase 5; Phase 4 open |
+| A-13 | Medium | Raw experimental data held only in expiring artifacts | Fixed (Phase 5 archive; Phase 3/4 archive in Phase 8) |
 | A-14 | Info | Python and C++ generators differ for the same seed | Documented |
 | A-15 | Low | `verify_assignment` accepts short assignments | Open |
 

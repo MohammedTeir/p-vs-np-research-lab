@@ -1,0 +1,11 @@
+family,pigeons,holes,instances,sat,unsat,unknown
+pigeonhole,2,1,1,0,1,0
+pigeonhole,2,2,1,1,0,0
+pigeonhole,3,2,1,0,1,0
+pigeonhole,3,3,1,1,0,0
+pigeonhole,4,3,1,0,1,0
+pigeonhole,4,4,1,1,0,0
+pigeonhole,5,4,1,0,1,0
+pigeonhole,5,5,1,1,0,0
+pigeonhole,6,5,1,0,1,0
+pigeonhole,6,6,1,1,0,0

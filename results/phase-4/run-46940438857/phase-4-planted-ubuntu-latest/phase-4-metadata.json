@@ -1,0 +1,20 @@
+{
+  "base_seed": 20261202,
+  "family": "planted",
+  "machine": "x86_64",
+  "max_decisions": 2000,
+  "phase": 4,
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.43",
+  "python": "3.12.16 (main, Oct 26 2026, 02:48:44) [GCC 15.2.0]",
+  "ratios": "3.0,4.0,4.26,5.0",
+  "recorded_at_utc": "2026-12-02T18:28:45.365650+00:00",
+  "run_attempt": 1,
+  "run_id": "46940438857",
+  "runner_arch": "X64",
+  "runner_label": "ubuntu-latest",
+  "runner_os": "Linux",
+  "seeds_per_group": 10,
+  "sizes": "20,40,60,80,100",
+  "source_commit": "d8e70873135ddf7da7f1d4ec5bc98d9bce79fda8",
+  "workflow_ref": "MohammedTeir/p-vs-np-research-lab/.github/workflows/phase-4-benchmark.yml@refs/heads/phase-4-benchmarking"
+}

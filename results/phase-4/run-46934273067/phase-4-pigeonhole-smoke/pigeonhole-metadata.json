@@ -1,0 +1,50 @@
+{
+  "dimensions": [
+    {
+      "holes": 1,
+      "pigeons": 2
+    },
+    {
+      "holes": 2,
+      "pigeons": 2
+    },
+    {
+      "holes": 2,
+      "pigeons": 3
+    },
+    {
+      "holes": 3,
+      "pigeons": 3
+    },
+    {
+      "holes": 3,
+      "pigeons": 4
+    },
+    {
+      "holes": 4,
+      "pigeons": 4
+    },
+    {
+      "holes": 4,
+      "pigeons": 5
+    },
+    {
+      "holes": 5,
+      "pigeons": 5
+    },
+    {
+      "holes": 5,
+      "pigeons": 6
+    },
+    {
+      "holes": 6,
+      "pigeons": 6
+    }
+  ],
+  "family": "pigeonhole",
+  "machine": "x86_64",
+  "max_decisions": 100000,
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16 (main, Oct 26 2026, 02:48:44) [GCC 15.2.0]",
+  "source_commit": "5f37f3434fc2ce00e7d414c03100b3125060446e"
+}

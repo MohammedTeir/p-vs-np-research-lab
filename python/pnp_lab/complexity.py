@@ -241,7 +241,7 @@ def analyze_experiment_rows(rows: list[dict]) -> tuple[list[dict], list[dict], l
     """Rebuild Phase 4/5 formulas, verify their hashes, and derive analysis tables."""
     import hashlib
     import json
-    from .generator import planted_k_sat, random_k_sat
+    from .generator import generate_family
 
     structural_rows, normalized_rows = [], []
     structure_fields = (
@@ -255,12 +255,7 @@ def analyze_experiment_rows(rows: list[dict]) -> tuple[list[dict], list[dict], l
     for source in rows:
         family, n_vars = str(source["family"]), int(source["variables"])
         n_clauses, k, seed = int(source["clauses"]), int(source["k"]), int(source["seed"])
-        if family == "random":
-            clauses = random_k_sat(n_vars, n_clauses, k, seed)
-        elif family == "planted":
-            clauses, _ = planted_k_sat(n_vars, n_clauses, k, seed)
-        else:
-            raise ValueError(f"unsupported formula family: {family}")
+        clauses = generate_family(family, n_vars, n_clauses, k, seed)
         canonical = (f"p cnf {n_vars} {len(clauses)}\n"
             + "".join(" ".join(map(str, clause)) + " 0\n" for clause in clauses))
         actual_hash = hashlib.sha256(canonical.encode("ascii")).hexdigest()

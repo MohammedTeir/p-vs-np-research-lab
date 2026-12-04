@@ -1,0 +1,20 @@
+{
+  "base_seed": 20261202,
+  "family": "random",
+  "machine": "arm64",
+  "max_decisions": 2000,
+  "phase": 4,
+  "platform": "macOS-26.7.2-arm64-arm-64bit",
+  "python": "3.12.10 (v3.12.10:0cc81280367, Apr  8 2025, 08:46:59) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "ratios": "3.0,4.0,4.26,5.0",
+  "recorded_at_utc": "2026-12-03T10:44:22.133631+00:00",
+  "run_attempt": 4,
+  "run_id": "46940438857",
+  "runner_arch": "ARM64",
+  "runner_label": "macos-latest",
+  "runner_os": "macOS",
+  "seeds_per_group": 10,
+  "sizes": "20,40,60,80,100",
+  "source_commit": "d8e70873135ddf7da7f1d4ec5bc98d9bce79fda8",
+  "workflow_ref": "MohammedTeir/p-vs-np-research-lab/.github/workflows/phase-4-benchmark.yml@refs/heads/phase-4-benchmarking"
+}

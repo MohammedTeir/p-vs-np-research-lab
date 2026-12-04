@@ -267,7 +267,7 @@ def certify_experiment_rows(rows, max_decisions: int, certificate_dir=None):
     import json
     from pathlib import Path
 
-    from .generator import planted_k_sat, random_k_sat
+    from .generator import generate_family
     from .resolution import verify_resolution_refutation
 
     out = []
@@ -276,12 +276,7 @@ def certify_experiment_rows(rows, max_decisions: int, certificate_dir=None):
             continue
         family, n_vars = str(source["family"]), int(source["variables"])
         n_clauses, k, seed = int(source["clauses"]), int(source["k"]), int(source["seed"])
-        if family == "random":
-            clauses = random_k_sat(n_vars, n_clauses, k, seed)
-        elif family == "planted":
-            clauses, _ = planted_k_sat(n_vars, n_clauses, k, seed)
-        else:
-            raise ValueError(f"unsupported formula family: {family}")
+        clauses = generate_family(family, n_vars, n_clauses, k, seed)
         canonical = (f"p cnf {n_vars} {len(clauses)}\n"
                      + "".join(" ".join(map(str, c)) + " 0\n" for c in clauses))
         digest = hashlib.sha256(canonical.encode("ascii")).hexdigest()

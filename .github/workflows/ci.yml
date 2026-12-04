@@ -130,6 +130,24 @@ jobs:
           open("hash.txt", "w").write(row["formula_sha256"])
           PY
           pnp-lab verify-resolution f.cnf --proof "certificates/$(cat hash.txt).json"
+      - name: Reproduce the Phase 8 analysis from committed raw data
+        run: |
+          pnp-lab scaling-analyze --input results/phase-8/random-raw.csv \
+            results/phase-8/planted-raw.csv results/phase-8/planted-balanced-raw.csv \
+            --out analysis.json
+          python - <<'PY'
+          import json, math
+          def same(a, b):
+              if isinstance(a, float) or isinstance(b, float):
+                  return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+              if isinstance(a, list):
+                  return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+              if isinstance(a, dict):
+                  return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+              return a == b
+          assert same(json.load(open("analysis.json")), json.load(open("results/phase-8/analysis.json")))
+          print("Phase 8 analysis reproduced")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: phase-7-certificates
