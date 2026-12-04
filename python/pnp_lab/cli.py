@@ -12,6 +12,16 @@ import json
 import subprocess
 
 
+
+def _reject_duplicate_json_keys(pairs):
+    """Reject duplicate object keys instead of silently keeping the last value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
 def main():
     parser = argparse.ArgumentParser(prog="pnp-lab")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -169,7 +179,7 @@ def main():
         n, clauses = read_dimacs(args.file)
         try:
             with open(args.proof, encoding="utf-8") as stream:
-                payload = json.load(stream)
+                payload = json.load(stream, object_pairs_hook=_reject_duplicate_json_keys)
             if not isinstance(payload, dict) or set(payload) != {"steps"}:
                 raise ValueError("proof JSON must be an object containing only a steps array")
             verify_resolution_refutation(clauses, n, payload["steps"])
