@@ -1,74 +1,62 @@
-# Phase 6 — Mathematical research: resolution proof certificates
+# Phase 7 — Certified UNSAT: DPLL search trees as resolution refutations
 
-## Objective
+The Phase 6 scope document is preserved at [docs/phases/phase-6-mathematical-research.md](docs/phases/phase-6-mathematical-research.md).
 
-Build a small, independently checkable resolution-proof certificate pipeline for propositional CNF formulas. The goal is to make UNSAT claims auditable as finite mathematical objects and to connect the existing SAT/DPLL implementation to proof complexity.
+## Research question
 
-This is a formal-methods and proof-verification phase. It is not an attempt to prove or disprove P = NP.
+For every UNSAT answer of the project's reference DPLL solver (`pnp_lab.solver.solve`), can a resolution refutation be constructed from the search itself, with size linear in the solver's counted work, such that the *independent* Phase 6 checker accepts it?
 
-## Primary research question
+## Motivation (from the audit)
 
-For a CNF formula F and a proposed resolution refutation pi, can the repository define an unambiguous certificate format and a checker that verifies, in time polynomial in the encoded input and certificate length, that pi is a valid derivation of the empty clause from F?
+Audit finding A-05 (`docs/audit/2026-12-04-repository-audit.md`): every SAT outcome in Phases 2–5 carries a verified model, but every UNSAT outcome was an unverified solver claim. That covers 68 per runner in the Phase 5 random family and all pigeonhole UNSAT rows. Phase 6 delivered a checker but no producer, so it had never been applied to the project's own results.
 
-## Mathematical scope
+## Background (established)
 
-- A clause is a finite set of literals; a CNF formula is a finite set or ordered list of clauses.
-- A resolution inference on pivot variable x derives (C minus {x}) union (D minus {not x}) from parent clauses C and D, where x is in C and not x is in D (or symmetrically).
-- A resolution refutation is a finite sequence whose initial lines are clauses from F, whose later lines are valid resolvents of earlier lines, and whose final line is the empty clause.
-- The checker validates the supplied derivation. It does not need to discover a refutation.
-- Tautological clauses, duplicate literals, clause ordering, variable bounds, parent indices, and pivot consistency must have explicit canonical handling.
-- The checker’s soundness is a mathematical property; test coverage alone is not its proof.
-- Resolution completeness for propositional CNF is a known theorem. The phase will state and explain it with references, not claim it as a new result.
+- DPLL search trees without clause learning correspond to tree-like resolution refutations (folklore; formalised in Beame–Kautz–Sabharwal, *JAIR* 22, 2004). Literature note B3.
+- Resolution is refutation-complete (Robinson 1965), so certificates *exist*; the question here is whether this solver's search *yields* them.
+- Tree-like resolution needs exponential size on PHP and on random k-CNF above a density threshold (Haken 1985; Chvátal–Szemerédi 1988; literature note C2, C4). Certificate growth on those families is therefore *expected*, not discovered.
 
-## Deliverables
+## Hypotheses
 
-1. A precise certificate grammar and canonical clause representation.
-2. A pure checker that rejects malformed, out-of-range, forward-referencing, or invalid inference steps.
-3. A proof of checker soundness by induction over certificate lines.
-4. Small exhaustive tests comparing the checker and SAT truth-table semantics on bounded formulas.
-5. A strict JSON certificate input format with useful failure diagnostics; canonical certificate generation is explicitly out of scope.
-6. A documented complexity analysis in terms of input literal occurrences and certificate size.
-7. A literature note distinguishing resolution soundness/completeness from resolution proof size and from general SAT solving.
-8. An explicit list of limitations and unresolved proof obligations.
+- **H7.1 (mathematical):** the construction is correct for this solver, *including* its pure-literal rule, which is not a resolution inference.
+- **H7.2 (experimental, falsifiable):** every recorded UNSAT outcome in the archived Phase 5 random corpus, and every pigeonhole UNSAT instance with 2 ≤ p ≤ 8, yields a checker-accepted certificate whose re-run reproduces the recorded decision and propagation counters. One failure would refute either a recorded UNSAT claim or H7.1.
 
-## Non-goals
+## Model and assumptions
 
-- Proving P = NP or P != NP.
-- Claiming a new lower bound for SAT, resolution, DPLL, or any complexity class.
-- Treating benchmark curves as mathematical proof.
-- Requiring the solver to find short resolution refutations for every UNSAT formula.
-- Claiming that a polynomial-time checker implies a polynomial-time refutation finder.
+Certificates use the Phase 6 grammar unchanged. The producer re-executes the Phase 2 search exactly (same propagation order, same pure-literal rule, same branching heuristic, True first, same budget), so a certificate covers the same search that produced the recorded result. The C++ solver is **not** certified in this phase: the Phase 4/5 experiment results were produced by the Python solver.
 
-## Acceptance criteria
+## Deliverables and acceptance criteria
 
-- [x] The certificate format and inference rule are specified without ambiguity.
-- [x] Every accepted inference is checked against its exact parent clauses and pivot.
-- [x] The checker accepts valid hand-written refutations and rejects the malformed examples currently covered by unit and CLI tests; this is not an exhaustive adversarial proof.
-- [x] Soundness direction tested adversarially: random and mutated certificates are compared with an independent reference semantics, and every accepted certificate is confirmed UNSAT by truth table (`tests/test_resolution_soundness.py`).
-- [x] Every CLI rejection path (malformed or non-ASCII DIMACS, missing files, invalid or deeply nested JSON) exits with status 2 and a diagnostic, never a traceback.
-- [x] Literature note (deliverable 7): [proof-complexity-literature.md](docs/research/proof-complexity-literature.md).
-- [x] Soundness is written as a precise theorem with a complete induction proof.
-- [x] Bounded exhaustive tests enumerate two-variable CNFs, build test-only resolution closures for UNSAT instances, and validate the resulting supplied certificates; rejection of a certificate is not treated as SAT.
-- [x] Runtime accounting separates DIMACS/JSON input-size costs, integer decoding costs, and expected hash-set verification work, with assumptions stated.
-- [x] The report separates established resolution completeness, the checker soundness theorem, implementation behavior, and claims explicitly outside scope.
-- [ ] Latest PR-head CI is green and independent review is complete before merge; the live check status is tracked on PR #6 rather than duplicated here.
+- [x] Construction proof with Lemma U (unit unwinding), Lemma P (pure literals) and the size proposition: [phase-7-construction-proof.md](docs/experiments/phase-7-construction-proof.md). H7.1 is proved on paper; machine-checking it is Phase 10.
+- [x] `pnp_lab.certified.solve_with_certificate`; `pnp-lab solve --certificate`; `pnp-lab certify-experiments`.
+- [x] Tests (`tests/test_certified.py`): identical search to `solve()` (status, assignment, decisions, propagations) on 2 000 fuzz formulas, including budgeted runs; every UNSAT certificate accepted; size bound checked; pure-literal path exercised and guarded against vacuity; PHP determinism; CLI round trip; hash-tamper rejection.
+- [x] H7.2 tested: 68/68 Phase 5 UNSAT rows certified with matching counters (macOS input gives an identical table); PHP 2–8 certified. See the [results report](docs/experiments/phase-7-results-2026-12-04.md).
+- [x] CI regression job: re-certifies the archived Phase 5 UNSAT rows and diffs the result against the committed table.
+- [ ] Independent review and green CI on the PR.
 
-The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). CI is tracked against the current PR head in the [PR checks](https://github.com/MohammedTeir/p-vs-np-research-lab/pull/6). The PR remains Draft pending green checks and independent review; it has not been merged.
+## Results summary
 
-## Audit (2026-12-04)
+- **Proven project-specific result:** construction correctness (H7.1) and the size bound "resolution lines ≤ propagations + decisions".
+- **Experimentally observed:** H7.2 not refuted. All 75 targeted UNSAT claims (68 random + 7 PHP) now carry checker-accepted certificates.
+- **Not established:** anything about minimum refutation size, lower bounds, or P vs NP.
 
-A repository-wide audit is recorded in [docs/audit/2026-12-04-repository-audit.md](docs/audit/2026-12-04-repository-audit.md). Phase 6 findings A-01, A-02, A-03, A-04, A-09, A-11 and A-12 were fixed with regression tests; no soundness defect was found in the checker. The research roadmap beyond Phase 6 is in [docs/roadmap.md](docs/roadmap.md).
+## Limitations
 
-## Implementation sequence
+- Certificates are tree-like and heuristic-dependent; they are upper bounds on tree-like refutation size for one search, not shortest proofs.
+- Certificates for the Phase 5 corpus total about 12 MB and are not committed. They are deterministic; their SHA-256 hashes are committed, and CI regenerates and re-checks them.
+- Python checker cost: about 80 000 lines (PHP 8) take a few seconds. Much larger searches would need a faster checker.
+- The functional pigeonhole encoding used here differs from the encoding in Haken's theorem (literature note C2).
 
-1. Review the current CNF representation, DIMACS parser, verifier, and test conventions.
-2. Freeze the certificate semantics and edge-case policy in the protocol document.
-3. Implement the checker independently of the DPLL search code.
-4. Add unit, malformed-input, and bounded exhaustive tests.
-5. Write the soundness proof and complexity analysis.
-6. Review references and state exactly what is known versus what the implementation establishes.
-7. Run CI, inspect the full diff, and open a draft PR to develop. (Completed for the current PR head; independent review remains outstanding.)
+## Reproduction
+
+```bash
+pip install -e ".[dev]" && pytest -q
+pnp-lab certify-experiments \
+  --input results/phase-5/run-47099947185/random-ubuntu-latest/random-raw.csv \
+  --max-decisions 2000 --out certification.csv --certificates-dir certificates
+diff certification.csv results/phase-7/phase-5-random-unsat-certification.csv
+```
 
 ## Scientific integrity
 
-A valid resolution refutation is a certificate of UNSAT for its input formula. The existence of a polynomial-time verifier for certificates does not establish that polynomial-size certificates exist for all UNSAT formulas, nor that such certificates can be found in polynomial time. No conclusion about P versus NP follows from this phase.
+A certificate proves UNSAT for one formula. Certifying every UNSAT answer the project has recorded says nothing about how hard SAT is, and nothing about P versus NP.
