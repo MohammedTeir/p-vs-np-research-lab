@@ -48,7 +48,7 @@ def main():
     bench.add_argument("--ratio", type=float, default=4.0)
     bench.add_argument("--k", type=int, default=3)
     bench.add_argument("--seed", type=int, default=42)
-    bench.add_argument("--family", choices=("random", "planted"), default="planted")
+    bench.add_argument("--family", choices=("random", "planted", "planted-balanced"), default="planted")
     bench.add_argument("--repeats", type=int, default=1)
     bench.add_argument("--max-decisions", type=int, default=100000)
     bench.add_argument("--out", required=True)
@@ -77,6 +77,12 @@ def main():
     resolution = sub.add_parser("verify-resolution")
     resolution.add_argument("file", help="DIMACS CNF input")
     resolution.add_argument("--proof", required=True, help="JSON resolution certificate")
+    scaling = sub.add_parser("scaling-analyze",
+                             help="Phase 8 censoring-aware, outcome-unconditional analysis")
+    scaling.add_argument("--input", required=True, nargs="+", help="raw experiment CSV(s)")
+    scaling.add_argument("--out", required=True, help="JSON report path")
+    scaling.add_argument("--resamples", type=int, default=2000)
+    scaling.add_argument("--seed", type=int, default=0)
     certify = sub.add_parser("certify-experiments",
                              help="re-run recorded UNSAT rows and verify resolution certificates")
     certify.add_argument("--input", required=True, help="Phase 4/5 raw experiment CSV")
@@ -223,6 +229,22 @@ def main():
             print(f"Certificate: {args.certificate} ({result.proof_stats['lines']} lines)")
             print("Check independently with: pnp-lab verify-resolution "
                   f"{args.file} --proof {args.certificate}")
+    elif args.command == "scaling-analyze":
+        import csv
+        from .censored import analyze_scaling
+        rows = []
+        for path in args.input:
+            with open(path, encoding="utf-8", newline="") as stream:
+                rows.extend(csv.DictReader(stream))
+        if not rows:
+            parser.error("input CSVs contain no rows")
+        report = analyze_scaling(rows, resamples=args.resamples, seed=args.seed)
+        target = Path(args.out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"Cells: {len(report['cells'])}  Fits: {len(report['fits'])}  "
+              f"Comparisons: {len(report['balanced_vs_naive'])}")
+        print(f"Report: {args.out}")
     elif args.command == "certify-experiments":
         import csv
         with open(args.input, encoding="utf-8", newline="") as stream:
