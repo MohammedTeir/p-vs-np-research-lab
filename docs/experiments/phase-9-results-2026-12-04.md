@@ -12,7 +12,7 @@ Environment: Linux x86_64 container, 4 cores, 15 GB RAM, Python 3.13 runner arou
 | planted 4.26 | 500 | 500 / 500 | — | 0 |
 | planted-balanced 4.26 | 500 | 500 / 500 | — | 0 |
 
-The largest certificate has 6 294 616 lines (n = 200). The largest decision count is 523 782, about a tenth of the budget, so **no run was censored**. *(Experimentally observed.)* The Lean checker (`checkFast`, machine-checked soundness) accepted every C++ certificate in the CI smoke matrix (n ≤ 120, 10 instances per n, 28 UNSAT) and PHP 2–8. It was not run on this matrix (no local Lean toolchain).
+The largest certificate has 6 294 616 lines (n = 200). The largest decision count is 523 782, about a tenth of the budget, so **no run was censored**. *(Experimentally observed.)* The Lean checker (`checkFast`, machine-checked soundness) accepted every C++ certificate in the CI smoke matrix (n ≤ 120, 10 instances per n, 28 UNSAT) and PHP 2–8. It was not run locally (no Lean toolchain). **Addendum:** CI run 47392722857 (workflow `lean-full-matrix.yml`) re-solved all 220 UNSAT rows, confirmed that each certificate is byte-identical to the recorded one (SHA-256), and checked each with `pnpcheck`. **220/220 accepted**, 155 s in total, at most 10.7 s for the 6.3 M-line certificate (`results/phase-9/lean-full-matrix.csv`). Every Phase 9 UNSAT result is therefore backed by a checker with a machine-checked soundness proof.
 
 ## 2. Cell medians of decisions (all outcomes; 95 % order-statistic CI, ranks 18 and 33 of 50)
 
@@ -80,7 +80,7 @@ Interpretation: Phase 8 found no detectable effect for the Python solver, which 
 
 ## 6. Adversarial review
 
-- *Could the certificates be accepted by a buggy checker?* The Python checker's semantics are the ones whose Lean model is proved sound (Phase 10), and the Python and Lean checkers agree on 814 differential cases. The Lean checker itself accepted every C++ certificate in CI, but not this matrix.
+- *Could the certificates be accepted by a buggy checker?* The Python checker's semantics are the ones whose Lean model is proved sound (Phase 10), and the Python and Lean checkers agree on 814 differential cases. The Lean checker accepted every C++ certificate of this matrix (addendum in §1).
 - *Could certificate production have changed the measured search?* No. Counters are identical with and without certificate production on 6 000 fuzz runs (C++ unit test, both pure-literal settings) and 2 000 CLI fuzz runs in CI.
 - *Is the exponential summary an artefact of the n range?* In-sample alone could be; the holdout criterion guards partially. Points at n ≥ 220 would be the next check. Their cost grows by about e^{0.055·20} ≈ 3 per 20 variables.
 - *Are planted medians reliable?* Their CIs are wide (planted at n = 200: [1 263, 10 904]). The H9.4 decision uses the bootstrap of the log ratio, which accounts for this.

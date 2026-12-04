@@ -14,6 +14,7 @@ import itertools
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -43,7 +44,7 @@ def canonical_sha256(clauses, n_vars: int) -> str:
 
 
 def solve_cpp(binary, clauses, n_vars: int, *, max_decisions=None, certificate=True,
-              workdir=None, polarity="majority"):
+              workdir=None, polarity="majority", parse_proof=True):
     """Run the C++ solver; return a dict with status, counters, assignment, proof."""
     with tempfile.TemporaryDirectory(dir=workdir) as tmp:
         cnf, cert = Path(tmp) / "f.cnf", Path(tmp) / "c.json"
@@ -75,8 +76,67 @@ def solve_cpp(binary, clauses, n_vars: int, *, max_decisions=None, certificate=T
                 out["generated_lines"] = int(words[-1])
         if status == "UNSAT" and certificate:
             out["certificate_text"] = cert.read_text().strip()
-            out["proof"] = json.loads(out["certificate_text"])["steps"]
+            if parse_proof:
+                out["proof"] = json.loads(out["certificate_text"])["steps"]
         return out
+
+
+_STEP = re.compile(r'\{"clause":(\d+),"kind":"input"\}'
+                   r'|\{"kind":"resolve","left":(\d+),"pivot":(\d+),"right":(\d+)\}')
+
+
+def steps_text_from_json(text: str) -> str:
+    """Convert a C++ certificate (exact Phase 6 JSON layout) to the Lean step format
+    without building Python objects; raises ValueError on any other layout."""
+    head, tail = '{"steps":[', ']}'
+    if not (text.startswith(head) and text.endswith(tail)):
+        raise ValueError("unexpected certificate layout")
+    body = text[len(head):-len(tail)]
+    lines, position = [], 0
+    for match in _STEP.finditer(body):
+        separator = body[position:match.start()]
+        if separator != ("," if lines else ""):
+            raise ValueError("unexpected certificate layout")
+        clause, left, pivot, right = match.groups()
+        lines.append(f"i {clause}" if clause is not None else f"r {left} {right} {pivot}")
+        position = match.end()
+    if position != len(body):
+        raise ValueError("unexpected certificate layout")
+    return "\n".join(lines) + "\n"
+
+
+def lean_recheck(binary, checker, rows, workdir=None):
+    """Re-solve every UNSAT row, confirm the certificate is byte-identical to the recorded
+    one (SHA-256), and check it with the Lean executable only."""
+    out = []
+    for row in rows:
+        if row["status"] != "UNSAT":
+            continue
+        n, m, k, seed = (int(row[c]) for c in ("variables", "clauses", "k", "seed"))
+        clauses = generate_family(row["family"], n, m, k, seed)
+        if canonical_sha256(clauses, n) != row["formula_sha256"]:
+            raise RuntimeError(f"formula hash mismatch for seed {seed}")
+        r = solve_cpp(binary, clauses, n, polarity=row.get("polarity") or "majority",
+                      parse_proof=False, workdir=workdir)
+        digest = hashlib.sha256(r["certificate_text"].encode()).hexdigest()
+        if digest != row["certificate_sha256"]:
+            raise RuntimeError(f"certificate differs from the recorded one for seed {seed}")
+        with tempfile.TemporaryDirectory(dir=workdir) as tmp:
+            cnf, steps = Path(tmp) / "f.cnf", Path(tmp) / "p.steps"
+            write_dimacs(clauses, n, cnf)
+            steps.write_text(steps_text_from_json(r["certificate_text"]))
+            started = time.perf_counter()
+            done = subprocess.run([str(checker), str(cnf), str(steps)], capture_output=True, text=True)
+            elapsed = time.perf_counter() - started
+        if done.returncode not in (0, 1):
+            raise RuntimeError(f"pnpcheck failed (exit {done.returncode}): {done.stderr.strip()}")
+        out.append({"family": row["family"], "variables": n, "seed": seed,
+                    "certificate_lines": row["certificate_lines"],
+                    "certificate_sha256": digest, "lean_accepts": done.returncode == 0,
+                    "lean_seconds": round(elapsed, 3)})
+        print(f"n={n} seed={seed} lines={row['certificate_lines']} "
+              f"lean={'ACCEPT' if done.returncode == 0 else 'REJECT'} {elapsed:.1f}s", flush=True)
+    return out
 
 
 def lean_check(checker, clauses, n_vars: int, proof, workdir=None) -> bool:
@@ -226,6 +286,12 @@ def main(argv=None) -> int:
     p.add_argument("--lean")
     p.add_argument("--max-pigeons", type=int, default=8)
     p.add_argument("--out", required=True)
+    lr = sub.add_parser("lean-recheck")
+    lr.add_argument("--binary", required=True)
+    lr.add_argument("--lean", required=True)
+    lr.add_argument("--input", required=True)
+    lr.add_argument("--max-variables", type=int)
+    lr.add_argument("--out", required=True)
     mx = sub.add_parser("matrix")
     mx.add_argument("--binary", required=True)
     mx.add_argument("--lean")
@@ -242,6 +308,15 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.command == "fuzz":
         print(json.dumps(fuzz(args.binary, args.trials, args.seed)))
+    elif args.command == "lean-recheck":
+        with open(args.input, newline="") as handle:
+            rows = [r for r in csv.DictReader(handle)
+                    if args.max_variables is None or int(r["variables"]) <= args.max_variables]
+        out = lean_recheck(args.binary, args.lean, rows)
+        _write(out, args.out)
+        rejected = sum(not r["lean_accepts"] for r in out)
+        print(f"{len(out)} certificates re-checked by Lean; {rejected} rejected")
+        return 1 if rejected else 0
     elif args.command == "pigeonhole":
         rows = pigeonhole(args.binary, args.lean, args.max_pigeons)
         _write(rows, args.out)

@@ -25,7 +25,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 6 | Sound resolution-certificate checker | Integrated | `phase-6-mathematical-research` / #6, #7 |
 | 7 | Certified UNSAT: DPLL → tree-like resolution | Integrated | `phase-7-certified-unsat` / #8 |
 | 8 | Censoring-aware, unconditional scaling methodology | Integrated | `phase-8-scaling-methodology` / #9 |
-| 9a | Certified C++ solving; scalable verified checking | Ready for review | `phase-9-cpp-certificates` |
+| 9a | Certified C++ solving; scalable verified checking | Integrated | `phase-9-cpp-certificates` / #12, #13, #14 |
 | 9b | Beyond tree-like: DAG resolution, CDCL, LRAT import | Planned | — |
 | 10 | Lean 4 formalisation of certificate soundness | Integrated | `phase-10-lean-formalization` / #10 |
 
@@ -57,7 +57,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Confirmed findings:** H8.1 supported descriptively (densities 4.26 and 5.0 are summarised better by an exponential, density 3.0 by a power law with slope about 0.8, for n ≤ 100). H8.2 not supported. Phase 5's conditioned slopes bracket the unconditional estimate. Proposition B proved.
 - **Open problems:** larger n needs the C++ solver (with certificates) or a faster Python core; H8.2 needs more instances at n ≥ 80; the C++ majority-polarity heuristic against the naive planted bias is untested.
 
-## Phase 9a — certified C++ solving (ready for review)
+## Phase 9a — certified C++ solving (integrated)
 
 - **Question:** can the C++ solver's UNSAT answers be certified without changing its search, and checked at scale by a checker with a machine-checked soundness proof? With that, what happens up to n = 200?
 - **Implemented:** `pnp_cpp solve --certificate`; `lean/PnP/Fast.lean` (`checkFast_sound`); `pnp_lab.cpp_certificates`; a preregistered 1 500-instance matrix.
@@ -67,7 +67,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
   - H9.3: the size bound holds; about 11 lines per decision.
   - H9.4: the naive planted bias makes instances about 11.7 times easier for the polarity-reading C++ solver at n = 200, which contrasts with Phase 8's null result for the Python solver.
   - Report: `docs/experiments/phase-9-results-2026-12-04.md`.
-- **Open problems:** the Lean checker has not been run on the full matrix; the H9.4 mechanism needs a polarity ablation; checker memory.
+- **Open problems:** the residual H9.4 channel (polarity ablation done: polarity explains most of the effect but not all of it); Python checker memory. The Lean checker now covers the full matrix.
 
 ## Phase 9b — beyond tree-like resolution (planned)
 
@@ -90,8 +90,8 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 
 ## Next actions
 
-1. Review and merge Phase 9a after green CI.
+1. Phase 9a merged (#12); polarity ablation merged (#13).
 2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
-3. Run the Lean checker over the full Phase 9 matrix in CI (a scheduled or manual workflow; about 25 certificates exceed 10^6 lines).
+3. Done: the Lean checker accepted all 220 Phase 9 certificates (`lean-full-matrix.yml`, up to 6.3 M lines, at most 10.7 s each).
 4. Phase 9b: DAG proofs and LRAT import.
 5. Formalise the Phase 7 construction in Lean (lower priority).

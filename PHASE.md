@@ -36,7 +36,7 @@ This phase is the first half of the roadmap's Phase 9 (*9a*): tree-like certific
 
 ## Limitations
 
-- The Lean checker ran on the CI subset (n ≤ 120) and on PHP, not on the full matrix.
+- Resolved after the PR: the Lean checker accepted all 220 matrix certificates (CI run 47392722857, `results/phase-9/lean-full-matrix.csv`).
 - The Python checker needs about 4.6 GB for an n = 200 certificate.
 - Certificates are tree-like; DAG proofs would be much smaller (9b).
 - One C++ solver configuration; the H9.4 mechanism needs a polarity ablation.
