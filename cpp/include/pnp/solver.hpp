@@ -18,6 +18,9 @@ struct SolverOptions {
     // Phase 9: record reasons and build a tree-like resolution refutation on UNSAT.
     // Does not change the search or any counter.
     bool produce_certificate = false;
+    // Branching polarity: true = majority polarity (default, Phase 3); false = always
+    // try the positive literal first (the Phase 9 polarity ablation).
+    bool majority_polarity = true;
 };
 
 // One line of a Phase 6 resolution certificate (zero-based indices).

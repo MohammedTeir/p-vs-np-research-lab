@@ -88,7 +88,7 @@ DimacsInput read_dimacs(const std::string& path) {
 }
 
 void usage() {
-    std::cerr << "Usage: pnp_cpp solve --in FILE [--max-decisions N] [--certificate FILE]\n"
+    std::cerr << "Usage: pnp_cpp solve --in FILE [--max-decisions N] [--certificate FILE] [--polarity majority|true]\n"
               << "       pnp_cpp generate --vars N --clauses M --k K --seed S --out FILE\n";
 }
 
@@ -106,6 +106,12 @@ int main(int argc, char** argv) {
                 if (key == "--in" && i + 1 < argc) input_path = argv[++i];
                 else if (key == "--max-decisions" && i + 1 < argc)
                     options.max_decisions = parse_size(argv[++i], "decision budget");
+                else if (key == "--polarity" && i + 1 < argc) {
+                    const std::string mode = argv[++i];
+                    if (mode == "majority") options.majority_polarity = true;
+                    else if (mode == "true") options.majority_polarity = false;
+                    else throw std::invalid_argument("--polarity must be majority or true");
+                }
                 else if (key == "--certificate" && i + 1 < argc) {
                     certificate_path = argv[++i];
                     options.produce_certificate = true;
