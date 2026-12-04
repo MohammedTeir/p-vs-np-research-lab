@@ -48,10 +48,9 @@ For a CNF formula F and a proposed resolution refutation pi, can the repository 
 - [x] Bounded exhaustive tests enumerate two-variable CNFs, build test-only resolution closures for UNSAT instances, and validate the resulting supplied certificates; rejection of a certificate is not treated as SAT.
 - [x] Runtime accounting separates DIMACS/JSON input-size costs, integer decoding costs, and expected hash-set verification work, with assumptions stated.
 - [x] The report separates established resolution completeness, the checker soundness theorem, implementation behavior, and claims explicitly outside scope.
-- [x] CI passes on the final PR head on a clean GitHub Actions checkout (four jobs).
-- [ ] Independent review is complete before merge.
+- [ ] Latest PR-head CI is green and independent review is complete before merge; the live check status is tracked on PR #6 rather than duplicated here.
 
-The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). Latest CI for final PR head `c6b2a942` passed all four jobs (Python tests, C++ Ubuntu, C++ macOS, and structured pigeonhole smoke test). The PR remains Draft pending independent review; it has not been merged.
+The checker is implemented in `python/pnp_lab/resolution.py`, exposed as `pnp-lab verify-resolution`, and covered by unit, bounded exhaustive, and CLI tests. The JSON format is an input serialization format; no certificate generator or canonical certificate writer is implemented in this phase. The soundness proof is in [phase-6-resolution-soundness.md](docs/experiments/phase-6-resolution-soundness.md). CI is tracked against the current PR head in the [PR checks](https://github.com/MohammedTeir/p-vs-np-research-lab/pull/6). The PR remains Draft pending green checks and independent review; it has not been merged.
 
 ## Implementation sequence
 
