@@ -14,7 +14,7 @@ The phase branches are long-lived workstreams. Each branch contains a `PHASE.md`
 | 8 | `phase-8-scaling-methodology` | Censoring-aware, outcome-unconditional scaling; balanced planted generator | Integrated |
 | 9a | `phase-9-cpp-certificates` | Certified C++ solving; array-based Lean checker | Integrated |
 | 9b | `phase-9b-cdcl-dag-proofs` | DAG-like certificates from CDCL | Integrated |
-| 9c | `phase-9c-lrat-import` | LRAT import: external proofs checked through resolution | In progress |
+| 9c | `phase-9c-lrat-import` | LRAT import: external proofs checked through resolution | Ready for review |
 | 10 | `phase-10-lean-formalization` | Lean 4 formalisation of certificate soundness | Integrated |
 
 The central tracker, including planned Phases 8–10, is [docs/roadmap.md](../roadmap.md).

@@ -27,7 +27,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 8 | Censoring-aware, unconditional scaling methodology | Integrated | `phase-8-scaling-methodology` / #9 |
 | 9a | Certified C++ solving; scalable verified checking | Integrated | `phase-9-cpp-certificates` / #12, #13, #14 |
 | 9b | DAG-like certificates from CDCL | Integrated | `phase-9b-cdcl-dag-proofs` / #15 |
-| 9c | LRAT import: external proofs checked through resolution | In progress | `phase-9c-lrat-import` |
+| 9c | LRAT import: external proofs checked through resolution | Ready for review | `phase-9c-lrat-import` |
 | 10 | Lean 4 formalisation of certificate soundness | Integrated | `phase-10-lean-formalization` / #10 |
 
 ## Phase 6 — resolution certificates (integrated)
@@ -78,12 +78,13 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Open problems:** LRAT import from external solvers (→ Phase 9c); other CDCL configurations; clause minimisation.
 - **Merged** 2026-12-04 as #15.
 
-## Phase 9c — LRAT import (in progress)
+## Phase 9c — LRAT import (ready for review)
 
 - **Question:** can RUP-only LRAT proofs from production solvers be checked by the project's own resolution checkers, including the Lean checker, without trusting the importer? Is the conversion complete?
 - **Implemented:** `pnp_lab.lrat` (parser, reference checker, converter), `pnp-lab verify-lrat`, `pnp-lab lrat-to-resolution`, 44 tests, and a CI step in the Lean job.
 - **Confirmed findings:** completeness relative to RUP-only LRAT proved (`docs/experiments/phase-9c-lrat-conversion.md`, Theorem 1); RAT cannot be translated in general (established, cited). On test data: exact round trips up to 231 193 lines; the converter and the reference checker disagree only after strengthening; no satisfiable formula was certified.
-- **Open problems:** external-solver pilot and matrix (protocol draft `docs/experiments/phase-9c-lrat-protocol.md`; building third-party solver code awaits the owner's approval); binary LRAT; a verified LRAT checker in Lean.
+- **Matrix (CaDiCaL 3.1.0, 500 Phase 9b formulas; report `docs/experiments/phase-9c-results-2026-12-05.md`):** H9c.1 supported (220/220 UNSAT proofs converted and accepted by the Python and Lean checkers; 500/500 status agreement). H9c.2: no RAT. H9c.3 falsified: converted CaDiCaL certificates are about 1.5 times longer than the project's CDCL certificates at n = 200.
+- **Open problems:** binary LRAT; other solvers, configurations and structured families (where RAT may appear); a verified LRAT checker in Lean; why CaDiCaL's proofs keep more lemmas (exploratory).
 
 ## Phase 10 — formalisation (integrated)
 
@@ -103,5 +104,5 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 1. Phase 9a merged (#12); polarity ablation merged (#13).
 2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
 3. Done: the Lean checker accepted all 220 Phase 9 certificates (`lean-full-matrix.yml`, up to 6.3 M lines, at most 10.7 s each).
-4. Phase 9b merged (#15). Phase 9c (LRAT import): converter, proof and tests done; the external-solver pilot and matrix are pending approval to build CaDiCaL.
+4. Phase 9b merged (#15). Phase 9c (LRAT import) ready for review: converter with a completeness proof; 220/220 CaDiCaL proofs certified through the Lean checker; H9c.3 falsified.
 5. Formalise the Phase 7 construction in Lean (lower priority).
