@@ -17,7 +17,7 @@ Phase 7 proved on paper ([construction proof](docs/experiments/phase-7-construct
   - `resolve_isSome`: the pivot conditions the construction establishes make every resolution succeed. So the `none => unknown` branches after a resolution are unreachable.
 - [x] Executable `pnpsolve FORMULA.cnf PROOF.steps` (`lean/SolveMain.lean`). It runs `PnP.solve`, writes the certificate in the `pnpcheck` format, and re-checks it with `checkFast` as a guard. The DIMACS parser was moved unchanged from `Main.lean` to `PnP/Dimacs.lean` and is shared by both executables.
 - [x] Tests (`tests/test_lean_solver.py`, 52): status agreement with the Python solver on PHP 2–6 and 40 random 3-CNF formulas with n ≤ 40; every model verified; every certificate accepted by the Python checker and `pnpcheck`; edge cases (empty clause, no clauses, tautologies, duplicate literals); parse errors. A CI step was added to the Lean job, and the CI hygiene grep now also covers `SolveMain.lean`.
-- [ ] Green CI on the PR.
+- [x] Green CI on PR #17 (push and pull-request runs, including the Lean job with `pnpsolve` tests and the axiom check).
 
 ## Results (labelled)
 
