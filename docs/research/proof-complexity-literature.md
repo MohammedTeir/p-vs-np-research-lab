@@ -128,7 +128,8 @@ Each entry gives: **Statement** (informal but faithful), **Assumptions**, **Esta
 
 - N. Wetzler, M. Heule and W. Hunt, "DRAT-trim: efficient checking and trimming using expressive clausal proofs", SAT 2014 ○.
 - L. Cruz-Filipe, M. Heule, W. Hunt, M. Kaufmann and P. Schneider-Kamp, "Efficient certified RAT verification", CADE-26, LNCS 10395:220–236, 2017, doi:10.1007/978-3-319-63046-5_14 ✔. Introduces LRAT; certified checkers in Coq and ACL2.
-- **Relevance:** a future phase could translate LRAT hint chains into Phase 6 resolution steps (RUP steps admit resolution chains), letting the project check proofs from production solvers. RAT steps go beyond resolution and cannot be translated in general.
+- B. Kiesl, A. Rebola-Pardo and M. J. H. Heule, "Extended resolution simulates DRAT", IJCAR 2018, LNCS 10900 ○. DRAT and Extended Resolution polynomially simulate each other.
+- **Relevance:** Phase 9c translates LRAT hint chains into Phase 6 resolution steps, so the project can check proofs from production solvers (conversion note `docs/experiments/phase-9c-lrat-conversion.md`). Together with C2 and Cook's polynomial ER proofs of PHP, the simulation result shows that RAT steps cannot be translated into resolution with polynomial overhead in general. Phase 9c therefore rejects them.
 
 ## H. Textbooks ○
 

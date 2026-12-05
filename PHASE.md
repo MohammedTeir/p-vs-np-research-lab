@@ -1,37 +1,30 @@
-# Phase 9b — DAG-like certificates from clause learning
+# Phase 9c — Importing LRAT proofs from external solvers
 
-Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [Phase 7](docs/phases/phase-7-certified-unsat.md), [Phase 8](docs/phases/phase-8-scaling-methodology.md), [Phase 9a](docs/phases/phase-9a-cpp-certificates.md), [Phase 10](docs/phases/phase-10-lean-formalization.md).
+Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [Phase 7](docs/phases/phase-7-certified-unsat.md), [Phase 8](docs/phases/phase-8-scaling-methodology.md), [Phase 9a](docs/phases/phase-9a-cpp-certificates.md), [Phase 9b](docs/phases/phase-9b-cdcl-dag-proofs.md), [Phase 10](docs/phases/phase-10-lean-formalization.md).
 
 ## Research questions
 
-1. Can a CDCL solver in this repository produce DAG-like resolution refutations that the existing checkers (Python and the formally verified Lean checker) accept?
-2. On the same UNSAT formulas, how much shorter are DAG-like certificates than the tree-like DPLL certificates, and how does the gap change with n? (Preregistered as H9b.1–H9b.3.)
+1. Can RUP-only LRAT proofs, the hinted clausal format of production solvers, be turned into Phase 6 resolution certificates? Can this be done so that an UNSAT verdict rests only on the existing checkers, including the Lean checker with a machine-checked soundness proof, and never on the converter?
+2. Is the conversion complete, i.e. does every proof that a standard LRAT checker accepts convert? (Proven: Theorem 1 of the conversion note.)
+3. On the Phase 9b formulas, does an external solver's converted proof agree with and verify like the project's own certificates, and how long is it? (Preregistered as H9c.1–H9c.3; pending.)
 
 ## Deliverables and acceptance criteria
 
-- [x] `solve_cdcl` / `pnp_cpp solve --algorithm cdcl`: 1UIP, VSIDS, phase saving, Luby restarts. Each learned clause is one certificate line derived by its conflict-analysis resolution chain and compared with the learned clause at run time. `ProofBuilder` is shared with DPLL via `cpp/src/proof_builder.hpp`.
-- [x] Correctness note (Lemmas A and B, theorem): [phase-9b-cdcl-proof.md](docs/experiments/phase-9b-cdcl-proof.md).
-- [x] Tests: C++ `test_cdcl_certificates` (3 000 small formulas checked by brute force and an independent checker; 40 formulas at n = 60 compared with DPLL; Release and ASan/UBSan); CLI fuzz; `tests/test_dag_analysis.py`.
-- [x] `pnp_lab.dag_analysis` (paired estimators); preregistered protocol; 500-formula matrix; report.
-- [x] Literature note C6 (tree-like vs general separation) added.
-- [x] Lean re-check of all 220 CDCL certificates (CI run 47398237380), after fixing audit finding A-16 (Lean resolvent duplicates; availability only).
+- [x] `pnp_lab.lrat`: textual LRAT parser; reference RUP-only checker `check_lrat`; converter `lrat_to_resolution` (trivial resolution per hint chain, derived clauses carried forward, dependency pruning); test-data producer `resolution_to_lrat`.
+- [x] CLI: `pnp-lab verify-lrat F --lrat P` and `pnp-lab lrat-to-resolution F --lrat P --out C.json [--lean-steps C.steps]`. The converter's output is re-checked before it is written. Errors exit with status 2 and no traceback.
+- [x] Mathematical note: [phase-9c-lrat-conversion.md](docs/experiments/phase-9c-lrat-conversion.md). Lemma 1 (one RUP step = legal trivial resolution, W ⊆ C), Lemma 2 (strengthening only shortens chains), Theorem 1 (completeness relative to the reference checker; soundness via the Phase 6 / Lean checkers), and why RAT cannot be translated in general.
+- [x] Tests (`tests/test_lrat.py`, 44): parser, hand-written edge cases (strengthening, early empty clause, tautologies, deletions, RAT, satisfied, non-unit and inactive hints), round trips from DPLL and C++ CDCL certificates, an independent unit-propagation LRAT producer with dropped lemmas, fuzzing against the reference checker and brute force on weakened formulas, the Lean checker on converted certificates, and the CLI. CI runs them in the Lean job, where the Lean checker and the C++ solver are built.
+- [x] Protocol draft: [phase-9c-lrat-protocol.md](docs/experiments/phase-9c-lrat-protocol.md).
+- [ ] Pilot with an external LRAT producer (CaDiCaL, pinned commit), then freeze the protocol. *Awaiting the owner's approval to build and run third-party solver code.*
+- [ ] Matrix run (220 UNSAT formulas of Phase 9b), Lean re-check, and results report.
 - [ ] Green CI on the PR.
 
-## Results (labelled)
+## Results so far (labelled)
 
-- **Proven project-specific (paper):** correctness of the CDCL certificate construction.
-- **Experimentally observed:**
-  - H9b.1: 500/500 verified, and agreement with DPLL on all 500.
-  - H9b.2: DAG certificates are about 9.4 times shorter at n = 200, CI of the log ratio [2.02, 2.32].
-  - H9b.3: lower growth rate, 0.041 vs 0.055, difference CI [0.0129, 0.0154].
-  - Not predicted: at n ≤ 40 the DAG certificates are longer.
-  - Report: [phase-9b-results-2026-12-04.md](docs/experiments/phase-9b-results-2026-12-04.md).
-- **Not established:** minimum proof sizes, asymptotics, other CDCL configurations, anything about P vs NP.
+- **Proven project-specific (paper):** completeness of the conversion relative to RUP-only LRAT (Theorem 1). Soundness is inherited from the Phase 6 theorem and `checkFast_sound`, not from the converter.
+- **Established (cited):** RAT proofs cannot be translated into resolution with polynomial overhead in general (DRAT ≈ Extended Resolution; pigeonhole separation).
+- **Experimentally observed (test data, not the matrix):** exact round trips up to 231 193 lines at n = 200, with conversion in about 3 s. In fuzzing, the converter and the reference checker disagree only after a strengthened lemma, as predicted. No satisfiable formula was ever certified.
 
 ## Limitations
 
-One CDCL configuration; no clause deletion or minimisation; LRAT import (external solvers) not done.
-
-## Reproduction
-
-See section 2 of the protocol. `dag_analysis` reproduces `results/phase-9b/dag-analysis.json` byte for byte.
+Textual LRAT only, so no binary LRAT yet. RAT steps are rejected. The converter and the parsers are trusted only for completeness, not for soundness. A verified LRAT checker in Lean is not attempted here.

@@ -187,4 +187,8 @@ python -m pnp_lab.cpp_certificates matrix --binary build/pnp_cpp --families rand
 
 ## Phase 9b — DAG-like certificates from CDCL
 
-`pnp_cpp solve --algorithm cdcl --certificate C.json` runs a clause-learning solver whose refutations reuse learned-clause lines (a DAG). On the same 500 formulas, these certificates are about 9.4 times shorter than the tree-like DPLL certificates at n = 200, and grow more slowly. All 220 are accepted by the Lean checker. See [Phase 9b scope](PHASE.md) and the [results](docs/experiments/phase-9b-results-2026-12-04.md).
+`pnp_cpp solve --algorithm cdcl --certificate C.json` runs a clause-learning solver whose refutations reuse learned-clause lines (a DAG). On the same 500 formulas, these certificates are about 9.4 times shorter than the tree-like DPLL certificates at n = 200, and grow more slowly. All 220 are accepted by the Lean checker. See [Phase 9b scope](docs/phases/phase-9b-cdcl-dag-proofs.md) and the [results](docs/experiments/phase-9b-results-2026-12-04.md).
+
+## Phase 9c — LRAT import (in progress)
+
+`pnp-lab lrat-to-resolution F.cnf --lrat P.lrat --out C.json` converts a RUP-only LRAT proof, the format written by production solvers such as CaDiCaL, into a Phase 6 resolution certificate. Each hint chain becomes a trivial-resolution derivation. The converter is not trusted: its output is re-checked by the Python checker, and can be re-checked by the Lean checker (`--lean-steps`). Completeness is proved: every proof accepted by a standard RUP-only LRAT checker converts. RAT steps are rejected, because they cannot be translated into resolution in general. `pnp-lab verify-lrat` is a reference LRAT checker. See [Phase 9c scope](PHASE.md) and the [conversion note](docs/experiments/phase-9c-lrat-conversion.md).
