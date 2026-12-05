@@ -227,7 +227,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Reject unfinished proofs
         run: |
-          if grep -rnwE 'sorry|admit|axiom' lean/PnP lean/PnP.lean lean/Main.lean; then
+          if grep -rnwE 'sorry|admit|axiom' lean/PnP lean/PnP.lean lean/Main.lean lean/SolveMain.lean; then
             echo "unfinished proof or new axiom found"; exit 1
           fi
       - name: Build library and checker (type-checks every proof)
@@ -255,6 +255,8 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target pnp_cpp -j2
+      - name: Lean DPLL with machine-checked certificate construction (Phase 11)
+        run: pytest -q -rs tests/test_lean_solver.py
       - name: LRAT import (Phase 9c) - converted certificates re-checked by the Lean checker
         run: pytest -q -rs tests/test_lrat.py
       - name: C++ certificates (Phase 9) - fuzz, pigeonhole, random 3-SAT; Python and Lean checkers

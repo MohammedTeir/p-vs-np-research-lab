@@ -50,3 +50,8 @@ This bound is linear in the search work *as counted by the solver*. It says noth
 - That the solver is correct on runs that were not certified. Each certificate covers exactly one formula.
 - Any lower bound. Certificate sizes are upper bounds on *tree-like* refutation size for that formula, produced by one heuristic.
 - Anything about P vs NP.
+
+## Machine-checked version (Phase 11)
+
+Lemma U, Lemma P, the decision combination and the flattening into the Phase 6 grammar are proved in Lean 4 for a Lean implementation of this construction (`lean/PnP/Construction.lean`: `lemmaU`, `lemmaP`, `decision_res`, `search_correct`, `solve_unsat_sound`). The formal proof states as an invariant (`Origin`) what the proof of Lemma P argues informally: every literal of a produced clause occurs in an input clause with no true literal under the current assignment. It also uses two hypotheses left implicit above: assignments are consistent, and assigned literals are nonzero. The Python implementation is not covered by that theorem. Its certificates continue to be checked run by run.
+

@@ -29,6 +29,7 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 9b | DAG-like certificates from CDCL | Integrated | `phase-9b-cdcl-dag-proofs` / #15 |
 | 9c | LRAT import: external proofs checked through resolution | Ready for review | `phase-9c-lrat-import` |
 | 10 | Lean 4 formalisation of certificate soundness | Integrated | `phase-10-lean-formalization` / #10 |
+| 11 | The Phase 7 construction machine-checked; certifying Lean DPLL | Ready for review | `phase-11-lean-dpll-construction` |
 
 ## Phase 6 — resolution certificates (integrated)
 
@@ -91,7 +92,14 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 - **Question:** can the certificate semantics and the soundness theorem be stated and proved in Lean 4, with a checker whose verdict is backed by the formal proof?
 - **Implemented:** `lean/PnP/Resolution.lean` (Lean core, no Mathlib, toolchain v4.15.0); executable `pnpcheck` running exactly the proved function; `pnp_lab.lean_bridge` differential driver; CI job `lean-formalization`.
 - **Confirmed findings:** `check_sound` machine-checked, axioms `[propext, Quot.sound]` only. The Lean executable and the Python checker agree on 814 cases (74 certificates plus mutations), with 0 disagreements (experimentally observed). Report: `docs/experiments/phase-10-results-2026-12-04.md`.
-- **Open problems:** parsers and JSON conversion are trusted; list-versus-set equivalence is tested, not proved; the executable is quadratic; the Phase 7 construction (DPLL → refutation) is not formalised.
+- **Open problems:** parsers and JSON conversion are trusted; list-versus-set equivalence is tested, not proved; the executable is quadratic. The Phase 7 construction (DPLL → refutation) is formalised in Phase 11.
+
+## Phase 11 — the Phase 7 construction, machine-checked (ready for review)
+
+- **Question:** can the DPLL → tree-like resolution construction of Phase 7, including pure-literal steps, be proved correct in Lean, with an executable solver whose UNSAT answers are certified by theorem?
+- **Implemented:** `lean/PnP/Construction.lean` (`search`, `search_correct`, `solve_unsat_sound`, `solve_sat_sound`; standard axioms only), the executable `pnpsolve`, and `tests/test_lean_solver.py` (52 tests, run in CI).
+- **Confirmed findings:** Lemmas U and P and the decision combination are machine-checked for the Lean implementation. The formal proof makes explicit an invariant behind Lemma P (`Origin`), plus consistency and nonzero-literal hypotheses. No error in the paper proof was found. `pnpsolve` agrees with the Python solver on all test formulas.
+- **Open problems:** termination within the depth bound is not proved; the theorems cover the Lean implementation, not the Python or C++ solvers (those stay per-run certified); `pnpsolve` is slow (list-based assignments).
 
 ## Candidate directions (not yet phases)
 
@@ -105,4 +113,4 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
 3. Done: the Lean checker accepted all 220 Phase 9 certificates (`lean-full-matrix.yml`, up to 6.3 M lines, at most 10.7 s each).
 4. Phase 9b merged (#15). Phase 9c (LRAT import) ready for review: converter with a completeness proof; 220/220 CaDiCaL proofs certified through the Lean checker; H9c.3 falsified.
-5. Formalise the Phase 7 construction in Lean (lower priority).
+5. Done in Phase 11 (ready for review): the Phase 7 construction is machine-checked, and `pnpsolve` certifies its UNSAT answers by theorem.

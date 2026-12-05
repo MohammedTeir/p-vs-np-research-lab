@@ -16,6 +16,7 @@ The phase branches are long-lived workstreams. Each branch contains a `PHASE.md`
 | 9b | `phase-9b-cdcl-dag-proofs` | DAG-like certificates from CDCL | Integrated |
 | 9c | `phase-9c-lrat-import` | LRAT import: external proofs checked through resolution | Ready for review |
 | 10 | `phase-10-lean-formalization` | Lean 4 formalisation of certificate soundness | Integrated |
+| 11 | `phase-11-lean-dpll-construction` | The Phase 7 construction machine-checked; certifying Lean DPLL | Ready for review |
 
 The central tracker, including planned Phases 8–10, is [docs/roadmap.md](../roadmap.md).
 
