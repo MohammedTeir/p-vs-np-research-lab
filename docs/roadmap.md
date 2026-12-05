@@ -26,7 +26,8 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 | 7 | Certified UNSAT: DPLL → tree-like resolution | Integrated | `phase-7-certified-unsat` / #8 |
 | 8 | Censoring-aware, unconditional scaling methodology | Integrated | `phase-8-scaling-methodology` / #9 |
 | 9a | Certified C++ solving; scalable verified checking | Integrated | `phase-9-cpp-certificates` / #12, #13, #14 |
-| 9b | DAG-like certificates from CDCL (LRAT import later) | Ready for review | `phase-9b-cdcl-dag-proofs` |
+| 9b | DAG-like certificates from CDCL | Integrated | `phase-9b-cdcl-dag-proofs` / #15 |
+| 9c | LRAT import: external proofs checked through resolution | Ready for review | `phase-9c-lrat-import` |
 | 10 | Lean 4 formalisation of certificate soundness | Integrated | `phase-10-lean-formalization` / #10 |
 
 ## Phase 6 — resolution certificates (integrated)
@@ -69,12 +70,21 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
   - Report: `docs/experiments/phase-9-results-2026-12-04.md`.
 - **Open problems:** the residual H9.4 channel (polarity ablation done: polarity explains most of the effect but not all of it); Python checker memory. The Lean checker now covers the full matrix.
 
-## Phase 9b — DAG-like certificates from CDCL (ready for review)
+## Phase 9b — DAG-like certificates from CDCL (integrated)
 
 - **Question:** on the same UNSAT formulas, how much shorter are DAG-like CDCL certificates than tree-like DPLL certificates?
 - **Implemented:** `solve_cdcl` with certificates, a correctness note, paired analysis, and a preregistered 500-formula comparison.
 - **Confirmed findings:** about 9.4 times shorter at n = 200; growth rate 0.041 vs 0.055 (difference CI [0.0129, 0.0154]); longer at n ≤ 40; all outcomes verified. Report: `docs/experiments/phase-9b-results-2026-12-04.md`.
-- **Open problems:** LRAT import from external solvers; other CDCL configurations; clause minimisation.
+- **Open problems:** LRAT import from external solvers (→ Phase 9c); other CDCL configurations; clause minimisation.
+- **Merged** 2026-12-04 as #15.
+
+## Phase 9c — LRAT import (ready for review)
+
+- **Question:** can RUP-only LRAT proofs from production solvers be checked by the project's own resolution checkers, including the Lean checker, without trusting the importer? Is the conversion complete?
+- **Implemented:** `pnp_lab.lrat` (parser, reference checker, converter), `pnp-lab verify-lrat`, `pnp-lab lrat-to-resolution`, 44 tests, and a CI step in the Lean job.
+- **Confirmed findings:** completeness relative to RUP-only LRAT proved (`docs/experiments/phase-9c-lrat-conversion.md`, Theorem 1); RAT cannot be translated in general (established, cited). On test data: exact round trips up to 231 193 lines; the converter and the reference checker disagree only after strengthening; no satisfiable formula was certified.
+- **Matrix (CaDiCaL 3.1.0, 500 Phase 9b formulas; report `docs/experiments/phase-9c-results-2026-12-05.md`):** H9c.1 supported (220/220 UNSAT proofs converted and accepted by the Python and Lean checkers; 500/500 status agreement). H9c.2: no RAT. H9c.3 falsified: converted CaDiCaL certificates are about 1.5 times longer than the project's CDCL certificates at n = 200.
+- **Open problems:** binary LRAT; other solvers, configurations and structured families (where RAT may appear); a verified LRAT checker in Lean; why CaDiCaL's proofs keep more lemmas (exploratory).
 
 ## Phase 10 — formalisation (integrated)
 
@@ -94,5 +104,5 @@ Result labels: *Established theorem* · *Proven project-specific result* ·
 1. Phase 9a merged (#12); polarity ablation merged (#13).
 2. H9.4 follow-up done: polarity explains a large part of the effect but not all of it (H9.5 falsified as a complete explanation; `docs/experiments/phase-9-polarity-ablation-results-2026-12-04.md`).
 3. Done: the Lean checker accepted all 220 Phase 9 certificates (`lean-full-matrix.yml`, up to 6.3 M lines, at most 10.7 s each).
-4. Phase 9b (DAG proofs) ready for review; LRAT import is the remaining part.
+4. Phase 9b merged (#15). Phase 9c (LRAT import) ready for review: converter with a completeness proof; 220/220 CaDiCaL proofs certified through the Lean checker; H9c.3 falsified.
 5. Formalise the Phase 7 construction in Lean (lower priority).

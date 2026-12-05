@@ -77,6 +77,18 @@ def main():
     resolution = sub.add_parser("verify-resolution")
     resolution.add_argument("file", help="DIMACS CNF input")
     resolution.add_argument("--proof", required=True, help="JSON resolution certificate")
+    lrat_check = sub.add_parser(
+        "verify-lrat", help="reference check of a RUP-only LRAT refutation (Phase 9c)")
+    lrat_check.add_argument("file", help="DIMACS CNF input")
+    lrat_check.add_argument("--lrat", required=True, help="textual LRAT proof")
+    lrat_conv = sub.add_parser(
+        "lrat-to-resolution",
+        help="convert a RUP-only LRAT refutation into a Phase 6 resolution certificate")
+    lrat_conv.add_argument("file", help="DIMACS CNF input")
+    lrat_conv.add_argument("--lrat", required=True, help="textual LRAT proof")
+    lrat_conv.add_argument("--out", required=True, help="output JSON certificate")
+    lrat_conv.add_argument("--lean-steps", default=None,
+                           help="also write the certificate in the pnpcheck line format")
     scaling = sub.add_parser("scaling-analyze",
                              help="Phase 8 censoring-aware, outcome-unconditional analysis")
     scaling.add_argument("--input", required=True, nargs="+", help="raw experiment CSV(s)")
@@ -210,6 +222,36 @@ def main():
         except (OSError, ValueError) as exc:
             parser.error(f"invalid resolution certificate: {exc}")
         print("UNSAT: valid resolution refutation certificate")
+    elif args.command in ("verify-lrat", "lrat-to-resolution"):
+        from .lrat import check_lrat, lrat_to_resolution, parse_lrat
+        try:
+            n, clauses = read_dimacs(args.file)
+        except (OSError, ValueError) as exc:
+            parser.error(f"invalid DIMACS formula: {exc}")
+        try:
+            with open(args.lrat, encoding="utf-8") as stream:
+                steps = parse_lrat(stream.read())
+            if args.command == "verify-lrat":
+                check_lrat(clauses, n, steps)
+                print("UNSAT: valid RUP-only LRAT refutation (reference checker)")
+                return
+            certificate, stats = lrat_to_resolution(clauses, n, steps)
+        except (OSError, ValueError) as exc:
+            parser.error(f"invalid LRAT proof: {exc}")
+        # The converter is untrusted: re-check its output before writing it.
+        verify_resolution_refutation(clauses, n, certificate)
+        Path(args.out).write_text(json.dumps({"steps": certificate}, separators=(",", ":")) + "\n")
+        if args.lean_steps:
+            from .lean_bridge import steps_text
+            Path(args.lean_steps).write_text(steps_text(certificate))
+        print(f"UNSAT: converted {stats.lemmas_converted} lemmas into "
+              f"{stats.lines} resolution-certificate lines "
+              f"({stats.resolution_steps} resolution steps before pruning, "
+              f"{stats.strengthened_lemmas} strengthened lemmas, "
+              f"{stats.tautologies_skipped} tautologies skipped); "
+              "certificate re-checked by the Phase 6 checker")
+        print("Check independently with: pnp-lab verify-resolution "
+              f"{args.file} --proof {args.out}")
     elif args.command == "solve":
         n, clauses = read_dimacs(args.file)
         if args.certificate is None:

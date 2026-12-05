@@ -183,6 +183,23 @@ jobs:
           assert same(json.load(open("dag9b.json")), json.load(open("results/phase-9b/dag-analysis.json")))
           print("Phase 9b analysis reproduced")
           PY
+      - name: Reproduce the Phase 9c size analysis from committed raw data
+        run: |
+          python -m pnp_lab.dag_analysis --dpll results/phase-9b/random-cdcl-raw.csv \
+            --cdcl results/phase-9c/cadical-raw.csv --out size9c.json
+          python - <<'PY'
+          import json, math
+          def same(a, b):
+              if isinstance(a, float) or isinstance(b, float):
+                  return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+              if isinstance(a, list):
+                  return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+              if isinstance(a, dict):
+                  return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+              return a == b
+          assert same(json.load(open("size9c.json")), json.load(open("results/phase-9c/size-analysis.json")))
+          print("Phase 9c analysis reproduced")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: phase-7-certificates
@@ -238,6 +255,8 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target pnp_cpp -j2
+      - name: LRAT import (Phase 9c) - converted certificates re-checked by the Lean checker
+        run: pytest -q -rs tests/test_lrat.py
       - name: C++ certificates (Phase 9) - fuzz, pigeonhole, random 3-SAT; Python and Lean checkers
         run: |
           python -m pnp_lab.cpp_certificates fuzz --binary build/pnp_cpp --trials 2000
