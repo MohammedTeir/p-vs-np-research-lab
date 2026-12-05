@@ -1,0 +1,67 @@
+name: Phase 9c - CaDiCaL LRAT proofs checked through resolution
+
+# Long-running: builds CaDiCaL at the commit pinned in the Phase 9c protocol, re-runs it on
+# the 500 Phase 9b formulas, converts every LRAT proof into a resolution certificate and
+# checks it with the Python checker and the Lean checker (PnP.checkFast, soundness
+# machine-checked). Verdicts must match the committed results; certificate hashes are
+# reported, since a different compiler may change CaDiCaL's search.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["phase-9c-*"]
+
+env:
+  CADICAL_COMMIT: e4d9bd93af444c6575a908a24da2c4130cb2a1c7
+
+jobs:
+  lrat-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}
+      - name: Install elan
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the Lean checker
+        working-directory: lean
+        run: lake build
+      - name: Build CaDiCaL at the pinned commit
+        run: |
+          git clone https://github.com/arminbiere/cadical.git "$RUNNER_TEMP/cadical"
+          cd "$RUNNER_TEMP/cadical"
+          git checkout --detach "$CADICAL_COMMIT"
+          ./configure && make -j4
+          ./build/cadical --version
+          sha256sum build/cadical
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Runner smoke test against the real solver
+        run: CADICAL="$RUNNER_TEMP/cadical/build/cadical" pytest -q -rs tests/test_lrat_experiment.py
+      - name: Full matrix (500 formulas); verdicts must match the committed results
+        run: |
+          if [ ! -f results/phase-9c/cadical-raw.csv ]; then
+            echo "No Phase 9c data on this commit; running without comparison."
+            COMPARE=""
+          else
+            COMPARE="--compare results/phase-9c/cadical-raw.csv"
+          fi
+          python -m pnp_lab.lrat_experiment --solver "$RUNNER_TEMP/cadical/build/cadical" \
+            --rows results/phase-9b/random-cdcl-raw.csv --lean lean/.lake/build/bin/pnpcheck \
+            --jobs 4 --out cadical-raw-ci.csv $COMPARE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-9c-lrat-matrix
+          if-no-files-found: warn
+          path: cadical-raw-ci.csv
+          retention-days: 90
