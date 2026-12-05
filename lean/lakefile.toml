@@ -1,5 +1,5 @@
 name = "pnp"
-defaultTargets = ["PnP", "pnpcheck"]
+defaultTargets = ["PnP", "pnpcheck", "pnpsolve"]
 
 [[lean_lib]]
 name = "PnP"
@@ -7,3 +7,7 @@ name = "PnP"
 [[lean_exe]]
 name = "pnpcheck"
 root = "Main"
+
+[[lean_exe]]
+name = "pnpsolve"
+root = "SolveMain"
