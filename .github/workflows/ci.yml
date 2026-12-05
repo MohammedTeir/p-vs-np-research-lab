@@ -238,6 +238,8 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target pnp_cpp -j2
+      - name: LRAT import (Phase 9c) - converted certificates re-checked by the Lean checker
+        run: pytest -q -rs tests/test_lrat.py
       - name: C++ certificates (Phase 9) - fuzz, pigeonhole, random 3-SAT; Python and Lean checkers
         run: |
           python -m pnp_lab.cpp_certificates fuzz --binary build/pnp_cpp --trials 2000
