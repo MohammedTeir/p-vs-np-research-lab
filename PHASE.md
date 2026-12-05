@@ -17,7 +17,7 @@ Earlier phase scopes: [Phase 6](docs/phases/phase-6-mathematical-research.md), [
 - [x] Protocol: [phase-9c-lrat-protocol.md](docs/experiments/phase-9c-lrat-protocol.md), frozen in `fe30441` before data, after a pilot with CaDiCaL 3.1.0 (pinned commit).
 - [x] Matrix runner `pnp_lab.lrat_experiment` (tests with a stand-in solver) and workflow `lrat-matrix.yml`, which rebuilds CaDiCaL at the pinned commit and requires identical verdicts.
 - [x] Matrix run on the 500 Phase 9b formulas, Lean re-check of all 220 UNSAT certificates, and results report: [phase-9c-results-2026-12-05.md](docs/experiments/phase-9c-results-2026-12-05.md).
-- [ ] Green CI on the PR.
+- [x] Green CI on PR #16 (CI and `lrat-matrix.yml`; the CI rebuild of CaDiCaL reproduced all 220 certificates byte for byte).
 
 ## Results so far (labelled)
 

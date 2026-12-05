@@ -66,7 +66,7 @@ As announced in the frozen protocol, the pilot had already pointed this way. The
 - CaDiCaL is faster in wall time at n = 200 (median 314 ms vs 558 ms). Shorter solving does not imply shorter proofs. The project's H9c.3 motivation (clause minimisation shortens certificates) conflated the two.
 - No lemma was strengthened during conversion (0 in 220 proofs). CaDiCaL's hint chains apparently never contain units implied by smaller derived clauses. The strengthening path of the converter is exercised only by the tests.
 - Cost of checking. The converter needs a median of 2.4 s at n = 200. The Lean checker needs a median of 0.48 s and at most 1.09 s.
-- Reproducibility. Re-running the whole matrix with the same binary gave 220/220 byte-identical certificates and identical verdicts (`--compare`). CI rebuilds CaDiCaL at the pinned commit (`lrat-matrix.yml`), requires identical verdicts, and reports hash identity separately, because a different compiler may change CaDiCaL's search.
+- Reproducibility. Re-running the whole matrix with the same binary gave 220/220 byte-identical certificates and identical verdicts (`--compare`). CI rebuilds CaDiCaL at the pinned commit (`lrat-matrix.yml`). On GitHub's runner this produced a *different* binary (SHA-256 `0303a627…203151`), yet it reproduced all 500 verdicts and **all 220 certificates byte for byte** (run on `f5a8932`). Before the data were committed, a run on `fe30441` had independently obtained the same summary (220/220 converted and Lean-accepted).
 
 ## 4. What this does and does not show
 
